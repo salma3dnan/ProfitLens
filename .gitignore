@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ProfitLens: Dominick's data is for academic research only - never commit it
+data/**
+!data/raw/
+!data/raw/.gitkeep
+!data/README.md
+*.zip
+*.parquet
