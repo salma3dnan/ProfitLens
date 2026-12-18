@@ -2,6 +2,8 @@
 
 Team review draft. This scaffold was prepared with AI assistance. The team should review the preprocessing choices and reproduce the results before using it for coursework.
 
+The executed [notebook](eda.ipynb) contains the tables and six figures. See [findings and chart previews](findings.md) for the results, data checks, and interpretation.
+
 This analysis uses Dominick’s oatmeal and paper towel scanner data from the [Kilts Center for Marketing at the University of Chicago Booth School of Business](https://www.chicagobooth.edu/research/kilts/research-data/dominicks). One observation is a product UPC at one store in one reporting week. Dollar sales and gross profit are estimates derived from the published prices and margins, which have limited precision. The analysis covers these two categories, not the entire chain.
 
 ## Run locally
@@ -13,5 +15,5 @@ Place the four official files from [the team’s data instructions](../data/READ
 - Sales = retail bundle price ÷ items per bundle × units sold.
 - Gross profit = sales × published gross margin percentage ÷ 100.
 - Group gross margin = total gross profit ÷ total sales. A group with no sales has no defined margin.
-- The promotion field records bonus buys, coupons, and price reductions. It provides no percentage discount or complete regular-price history. Comparisons show association and may reflect which products, stores, and weeks received promotions.
+- The promotion field records bonus buys, coupons, and price reductions. The [source manual](https://kiltsdata.chicagobooth.edu/docs/datasets/dominicks-scanner/data-manual/) documents these codes. The full codebook explains that promotions can still occur when a code is missing. The files provide no percentage discount or complete regular-price history. Comparisons show association and may reflect which products, stores, and weeks received promotions.
 - The four files do not identify customer segments. Store comparisons use store IDs.
