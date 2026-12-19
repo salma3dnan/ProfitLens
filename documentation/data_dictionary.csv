@@ -1,0 +1,17 @@
+variable,source_or_derived,meaning,datatype,measurement_level,unit,allowed_values_or_example
+upc,Source UPC,Product identifier,string,Nominal,none,preserve digits
+sale,Source SALE,Original recorded promotion code; blank allowed,string,Nominal,none,blank; B; C; S; G
+store,Source STORE,Store identifier,integer,Nominal,none,positive ID
+week,Source WEEK,Sequential reporting week,integer,Interval,week,1-399; gaps possible
+move,Source MOVE,Single units sold,integer,Ratio,units,nonnegative
+qty,Source QTY,Units per price bundle,integer,Ratio,units per bundle,positive
+price,Source PRICE,Retail bundle price,float,Ratio,USD,positive
+profit,Source PROFIT,Estimated gross margin percentage,float,Ratio (percentage),%,may be negative
+ok,Source OK,Publisher validity flag,integer,Nominal,none,1 retained
+size,Source SIZE,Package size label,string,Nominal,none,source label
+product,Source DESCRIP; standardised,Product description (use UPC as identity),string,Nominal,none,source label; prefixes retained
+category,Derived from file,Publisher product category,string,Nominal,none,Oatmeal; Paper towels
+promotion,Derived from SALE,Recorded promotion or missing/unknown label,string,Nominal,none,No code; Bonus buy; Coupon; Price reduction; Unknown code
+unit_price,Derived,Bundle price divided by units per bundle,float,Ratio,USD per item,positive
+sales,Derived,Unit price multiplied by units sold,float,Ratio,USD,nonnegative
+gross_profit,Derived,Sales multiplied by reported margin divided by 100,float,Ratio,USD,can be negative
