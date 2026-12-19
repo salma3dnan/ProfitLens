@@ -10,7 +10,7 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 
 | Page | Business question | Visualizations |
 |---|---|---|
-| Overview | Which category drives profit, and how is performance trending? | KPI cards; gross profit and margin by category (bar); weekly sales and gross profit (bar + line, dual axis); category × promotion sunburst (size = sales, colour = margin) |
+| Overview | Which category drives profit, and how is performance trending? | KPI strip; gross profit and margin by category (bar); weekly sales and gross profit (bar + line, dual axis); category × promotion sunburst (size = sales, colour = margin) |
 | Products | Which products generate the most profit, and which make losses? | Top-N products (bar); bottom-N products (bar, losses in red); product sales vs margin (bubble scatter); loss summary |
 | Weekly trends | How do sales and gross profit change over time? | Weekly line chart by category with a rolling-average control; table of category-weeks that made a gross loss |
 | Promotions | How are promotions associated with profitability? | Gross margin by promotion code and category (grouped bar); share of sales by promotion code (stacked bar) |
@@ -23,11 +23,11 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 - *Time:* the data uses Dominick's reporting week numbers (1–399), not calendar dates.
 
 **Requirement check**
-- At least 5 visualizations: met (12 charts plus 5 KPI cards)
+- At least 5 visualizations: met (12 charts plus 5 KPI strip)
 - At least 2 interactive filters: met (week range, category, promotion code, store, matched-week comparison, plus page-level controls: Top-N, minimum records, measure toggle, rolling average)
-- Clear navigation: met (sidebar page menu)
+- Clear navigation: met (horizontal page navigation)
 - Titles, axis labels, units and legends: present on every chart
-- Consistent colour: deep green = gross profit, rust = loss, pale sage = sales, ochre/green = oatmeal/paper towels. Store rankings use ochre/green for lower/higher margin (not necessarily losses).
+- Consistent colour: steel blue = gross profit, rust red = loss, pale steel = sales, burnt orange/steel blue = oatmeal/paper towels. Store rankings use burnt orange/steel blue for lower/higher margin (not necessarily losses).
 
 ## 2. Functional tests
 
@@ -59,7 +59,7 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 
 **Strengths**
 - Each page answers one business question, so users go straight to what they need.
-- The sidebar filters apply to every page, so one selection (for example, one store or one promotion type) updates the whole analysis.
+- The collapsible analytics filter toolbar applies to every analytics view, so one selection (for example, one store or one promotion type) updates the whole analysis.
 - Margin is shown alongside absolute profit, so a high-sales, low-margin product or store is not hidden.
 - The minimum-records control stops products with only a handful of observations from dominating the rankings (an issue raised in the EDA).
 - The loss-week table points managers to the weeks where sales and profit diverge.
@@ -69,16 +69,16 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 - Sales and gross profit are estimates from published prices and margin percentages, and their precision is limited.
 - Only two product categories are covered, not the whole chain.
 - Promotion comparisons show association only: margins also depend on which products, stores and weeks were promoted, and a blank code can still include a promotion.
-- Reporting-week charts retain the original week indices; the sidebar displays the corresponding calendar-date range. Missing weeks are gaps, not zero sales.
+- Reporting-week charts retain the original week indices; the analytics context and filter toolbar display the corresponding calendar-date range. Missing weeks are gaps, not zero sales.
 - The full cleaned file (about 1.9M rows) takes a few seconds to load the first time. The provider's terms restrict use to academic research; run locally and do not host the file on a public deployment.
 
-**Possible improvements:** convert week numbers to calendar dates using the source manual's week table; store clustering; comparison with the previous period on the KPI cards; drill-down from category to product to store.
+**Possible improvements:** convert week numbers to calendar dates using the source manual's week table; store clustering; comparison with the previous period on the KPI strip; drill-down from category to product to store.
 
 ## 5. Technology justification
 
 | Choice | Reason |
 |---|---|
-| **Streamlit** | Builds an interactive web dashboard in pure Python, the same language as the team's preprocessing and EDA. Filters, pages and KPI cards need very little code, and `st.cache_data` loads the 1.9M-row file once and keeps page switches under a second. |
+| **Streamlit** | Builds an interactive web dashboard in pure Python, the same language as the team's preprocessing and EDA. Filters, pages and KPI strip need very little code, and `st.cache_data` loads the 1.9M-row file once and keeps page switches under a second. |
 | **Plotly** | Interactive charts (hover, zoom, legend toggling) out of the box, which suits a manager exploring the data. |
 | **Pandas** | Filtering and group-by aggregations for every KPI and chart. It is the library already used to clean the data, so types and columns stay consistent. |
 | **GitHub** | One shared repository for all three workstreams, with version history of each member's contribution. |

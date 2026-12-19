@@ -32,72 +32,147 @@ DTYPES = {"upc": "string", "store": "int32", "week": "int32", "move": "int32",
 
 # ProfitLens visual language: restrained inks, warm paper, green profit and rust losses.
 # Category hues remain distinct and consistent across views.
-INK, MUTED, PAPER, RULE = "#25332f", "#606f67", "#f6f5f0", "#dadfd7"
-BLUE, RED, GREY = "#326b5c", "#b04e42", "#8c9b95"
-CATEGORY_COLORS = {"Oatmeal": "#a16b38", "Paper towels": "#326b5c"}
-DIVERGING = [[0, RED], [0.5, "#f3f0e8"], [1, BLUE]]
-COMPARISON_SCALE = [[0, "#a16b38"], [0.5, "#d4dad0"], [1, BLUE]]
+INK, MUTED, PAPER, RULE = "#142338", "#4f6074", "#f8f2e7", "#d3cbbd"
+BLUE, RED, GREY = "#365f7b", "#a63623", "#a6b6c3"
+CATEGORY_COLORS = {"Oatmeal": "#b64e23", "Paper towels": "#365f7b"}
+DIVERGING = [[0, RED], [0.5, "#f8f2e7"], [1, BLUE]]
+COMPARISON_SCALE = [[0, "#b64e23"], [0.5, "#f1e5d5"], [1, BLUE]]
 PROMO_ORDER = ["No code", "Bonus buy", "Coupon", "Price reduction", "Unknown code"]
 
-st.set_page_config(page_title="ProfitLens | Retail performance", layout="wide")
+st.set_page_config(page_title="ProfitLens — Retail in Motion", layout="wide", initial_sidebar_state="collapsed")
+ROOT = Path(__file__).resolve().parent
+STATIC = ROOT / "static"
+# Keep styling local; analytics and synthetic fixtures remain usable without media.
+style = STATIC / "retail.css"
+if style.is_file():
+    font_style = STATIC / "fonts" / "fonts.css"
+    fonts = font_style.read_text(encoding="utf-8") if font_style.is_file() else ""
+    st.markdown("<style>" + fonts + "\n" + style.read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
 
-# Original editorial BI treatment. Pure CSS keeps the Streamlit widgets accessible,
-# keyboard-operable and connected to the unchanged filter state.
-st.markdown("""
-<style>
-:root { --pl-ink:#25332f; --pl-paper:#f6f5f0; --pl-muted:#606f67; --pl-line:#dadfd7; }
-.stApp { background:var(--pl-paper); color:var(--pl-ink); }
-[data-testid="stHeader"] { background:transparent; }
-[data-testid="stMainBlockContainer"] { max-width:1600px; padding:2.2rem 2.4rem 3rem; }
-[data-testid="stMainBlockContainer"] > div { gap:1rem; }
-[data-testid="stSidebar"] { background:#e9ece5; border-right:1px solid #cbd3ca; }
-[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top:0; }
-[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.7rem; }
-[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-top:1.4rem; }
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color:#53645a !important; }
-.pl-brand { background:#263e36; color:#fff; display:flex; align-items:center; gap:11px;
-  padding:17px 15px; margin:0 0 4px; border-left:4px solid #c49359; }
-.pl-mark { font-size:18px; font-weight:700; letter-spacing:-1.4px; width:36px; height:36px;
-  display:grid; place-items:center; border:1px solid #a8b9ad; color:#f2f2e8; flex-shrink:0; }
-.pl-brand strong { font-family:Georgia,serif; font-size:23px; font-weight:normal; letter-spacing:-.7px;
-  line-height:1.05; display:block; }
-.pl-brand small { font-size:10px; color:#c6d5ca; display:block; margin-top:5px; letter-spacing:.65px; text-transform:uppercase; }
-[data-testid="stSidebar"] div[role="radiogroup"] { gap:0 !important; }
-[data-testid="stSidebar"] div[role="radiogroup"] label { min-height:32px; width:100%; padding:5px 10px; margin:0; border-radius:0;
-  border-left:3px solid transparent; font-weight:500; }
-[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background:#d2e0d5; border-left-color:#326b5c; font-weight:700; }
-[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background:#dce4d9; }
-[data-testid="stSidebar"] div[role="radiogroup"] label:focus-within { outline:2px solid #326b5c; outline-offset:-2px; }
-[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size:.8rem; font-weight:600; }
-[data-testid="stSidebar"] h3 { font-size:1rem; font-weight:700; }
-[data-testid="stSidebar"] hr { margin:.45rem 0; border-color:#cbd3ca; }
-h1 { font-family:Georgia, 'Times New Roman',serif !important; font-weight:400 !important;
-  font-size:clamp(1.8rem, 3.7vw, 2.75rem) !important; letter-spacing:-.045em !important;
-  line-height:1.13 !important; padding-top:0 !important; padding-bottom:0 !important; color:var(--pl-ink) !important; }
-h2,h3 { font-weight:650 !important; letter-spacing:-.025em; }
-.pl-context { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:0 0 12px;
-  margin:0 0 4px; border-bottom:1px solid var(--pl-line); color:#52645a; font-size:12px; font-weight:600; }
-.pl-context span:first-child { color:#366455; letter-spacing:.8px; text-transform:uppercase; }
-[data-testid="stMetric"] { background:#ffffff; border:1px solid var(--pl-line); border-top:3px solid #809489;
-  border-radius:0; padding:13px 12px 11px; min-height:104px; }
-[data-testid="stMetric"] [data-testid="stMetricLabel"] p { font-size:12px !important; font-weight:600; color:#52645a; }
-[data-testid="stMetricValue"] { font-variant-numeric:tabular-nums; font-size:clamp(1.1rem, 2.25vw, 1.9rem) !important;
-  font-weight:650; letter-spacing:-.045em; color:var(--pl-ink); }
-[data-testid="stHorizontalBlock"] > div:nth-child(2) [data-testid="stMetric"] { border-top-color:#326b5c; }
-[data-testid="stHorizontalBlock"] > div:nth-child(5) [data-testid="stMetric"] { border-top-color:#b04e42; }
-[data-testid="stPlotlyChart"] { background:#fff; border:1px solid var(--pl-line); border-radius:0; overflow:hidden; }
-[data-testid="stDataFrame"] { border:1px solid var(--pl-line); border-radius:0; background:white; }
-[data-testid="stAlert"] { border-radius:0; border-left:3px solid #809489; background:#e8eee7; }
-[data-testid="stAlert"] p { color:#344d41; font-size:.83rem; }
-[data-testid="stButton"] button, [data-testid="stDownloadButton"] button { border-radius:2px; font-weight:600; }
-[data-testid="stSidebar"] [data-testid="stButton"] button { width:100%; border:1px solid #8b9b8e; background:#f6f5f0; color:#263e36; }
-[data-baseweb="select"] > div { border-radius:2px; }
-[data-testid="stSidebar"] [data-baseweb="tag"] { border-radius:2px; }
-@media (max-width: 1050px) { [data-testid="stMainBlockContainer"] { padding:1.8rem 1.4rem; } }
-@media (max-width: 640px) { [data-testid="stMainBlockContainer"] { padding:1.2rem .85rem; } }
-</style>
-""", unsafe_allow_html=True)
+# ---------------------------------------------------------------------------
+# Editorial navigation, public project information, and private analytics route.
+# All stateful analytics widgets keep the same keys and filter semantics.
+# ---------------------------------------------------------------------------
+sections = ["Home", "Analytics", "About"]
+routes = {"home": "Home", "analytics": "Analytics", "about": "About"}
+if "section" not in st.session_state:
+    st.session_state.section = routes.get(st.query_params.get("view", "home"), "Home")
 
+with st.container(key="topbar"):
+    logo, menu = st.columns([1, 1.2], vertical_alignment="center")
+    with logo:
+        st.markdown(
+            '<div class="pl-wordmark"><span class="pl-logomark" aria-hidden="true"></span>'
+            '<span>Profit<span class="pl-orange">Lens</span></span><small>RETAIL IN MOTION</small></div>',
+            unsafe_allow_html=True,
+        )
+    with menu:
+        section = st.radio("Main navigation", sections, horizontal=True,
+                           label_visibility="collapsed", key="section")
+if st.query_params.get("view") != section.lower():
+    st.query_params["view"] = section.lower()
+# Keep filter selections when the user visits Home or About and returns.
+if section != "Analytics":
+    preserved = {k: st.session_state[k] for k in list(st.session_state)
+                 if k.startswith("f_") or k == "analytics_nav"}
+    if preserved:
+        st.session_state["saved_analytics"] = preserved
+else:
+    for k, value in st.session_state.get("saved_analytics", {}).items():
+        if k not in st.session_state:
+            st.session_state[k] = value
+
+def navigate(target):
+    st.session_state.section = target
+
+def footer():
+    st.markdown(
+        '<div class="pl-footer"><strong>ProfitLens</strong><span>CCS3133 Information Visualisation · AIU</span>'
+        '<span>Academic research · local use only</span></div>',
+        unsafe_allow_html=True,
+    )
+
+if section == "Home":
+    # Native video control supplies pause/play, volume and fullscreen without JavaScript.
+    # It is illustrative modern stock footage, not archival footage of Dominick’s.
+    with st.container(key="hero"):
+        if (STATIC / "retail-motion.mp4").is_file():
+            st.video(str(STATIC / "retail-motion.mp4"), autoplay=True, muted=True, loop=True, alt="Two shoppers push a cart through a supermarket.")
+        elif (STATIC / "retail.jpg").is_file():
+            st.image(str(STATIC / "retail.jpg"), width="stretch")
+        st.markdown(
+            '<div class="pl-hero-copy"><div class="pl-kicker">RETAIL IN MOTION</div>'
+            '<h1>PROFIT<span>LENS</span></h1>'
+            '<p>Look beyond the shelf. Explore the patterns behind retail sales, gross profit and product performance.</p>'
+            '</div>', unsafe_allow_html=True,
+        )
+    with st.container(key="entry"):
+        left, right = st.columns([3, 1], vertical_alignment="center")
+        left.markdown("**Dominick’s Finer Foods · Historical store–product–week data**")
+        right.button("Explore analytics →", key="enter_analytics", type="primary",
+                     on_click=navigate, args=("Analytics",), width="stretch")
+    st.caption("Contemporary supermarket imagery is illustrative; it does not depict historical Dominick’s stores.")
+    with st.container(key="landing_story"):
+        photo, story = st.columns([1.05, 1.15], vertical_alignment="center")
+        with photo:
+            if (STATIC / "retail.jpg").is_file():
+                st.image(str(STATIC / "retail.jpg"), width="stretch")
+                st.caption("Retail shelves · 1 ha ha / Pexels")
+        with story:
+            st.markdown('<div class="pl-kicker">THE RESEARCH QUESTION</div><h2>What makes a shelf profitable?</h2>', unsafe_allow_html=True)
+            st.write("Compare oatmeal and paper towels across stores, products, recorded promotions and reporting weeks. "
+                     "See where estimated gross profit comes from and how margin changes with the sales mix.")
+            st.button("About the project →", key="enter_about", on_click=navigate, args=("About",))
+    footer()
+    st.stop()
+
+if section == "About":
+    st.markdown('<div class="pl-kicker">CCS3133 · INFORMATION VISUALISATION</div><h1 class="pl-display">THE PROJECT.</h1>', unsafe_allow_html=True)
+    st.markdown("ProfitLens is a university group project exploring business profitability and product performance using historical retail scanner records.")
+    with st.container(key="about_identity"):
+        uni, intro = st.columns([0.65, 1.35], vertical_alignment="center")
+        with uni:
+            if (STATIC / "aiu-emblem.png").is_file():
+                st.image(str(STATIC / "aiu-emblem.png"), width=120)
+            st.markdown("**Albukhary International University**")
+            st.caption("Alor Setar, Kedah, Malaysia")
+            st.link_button("View official AIU campus information ↗", "https://aiu.edu.my/about-aiu/")
+        with intro:
+            st.markdown("### From scanner records to decisions")
+            st.write("The team cleans, profiles and analyses the Dominick’s oatmeal and paper-towel categories. "
+                     "Each observation represents one product in one store in one reporting week. "
+                     "Interactive views help compare estimated profitability, performance over time, promotions and stores.")
+            st.write("The dashboard is a local academic research tool. It is not a live supermarket system or a source of net-profit figures.")
+    st.markdown("## The team")
+    for member, student_id, role in [
+        ("Salma Adnan Alamodi", "AIU24102258", "Data preparation and financial metrics"),
+        ("Shifa Adel Alnakhlani", "AIU23102178", "Exploratory analysis and visualisation"),
+        ("Rim Hasan Qaid Almorhi", "AIU23102338", "Dashboard development and evaluation"),
+    ]:
+        st.markdown(f'<div class="pl-member"><strong>{member}</strong><span>{role}</span><small>{student_id}</small></div>', unsafe_allow_html=True)
+    st.markdown("## Dataset & methodology")
+    st.markdown(
+        "The source data come from the [Dominick’s Finer Foods scanner dataset](https://www.chicagobooth.edu/research/kilts/research-data/dominicks). "
+        "The preprocessing pipeline joins product identities, checks quality and retains valid observations. "
+        "Sales are bundle price divided by bundle quantity, multiplied by units sold. Estimated gross profit is sales multiplied by the published margin percentage. "
+        "Aggregate margin is total estimated gross profit divided by total sales. Category coverage differs; matched-week filtering supports like-for-like comparisons. "
+        "A blank promotion code does not necessarily indicate no promotion."
+    )
+    st.caption("Data provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business. Academic research use only.")
+    st.markdown("## Credits")
+    st.markdown(
+        "- Video: [Jack Sparrow / Pexels](https://www.pexels.com/video/couple-pushing-the-shopping-cart-in-the-grocery-4121745/), "
+        "[Pexels License](https://www.pexels.com/license/).\n"
+        "- Photograph: [1 ha ha / Pexels](https://www.pexels.com/photo/shelves-in-grocery-store-16211537/).\n"
+        "- AIU identity: [official university publication](https://aiu.edu.my/wp-content/uploads/2023/12/Policy-for-the-Management-of-Student-Record.pdf). "
+        "Campus photographs can be added once the team supplies authorised images.\n"
+        "- Typography: Barlow Condensed, Space Grotesk and Archivo (SIL Open Font License).\n"
+        "- Visual inspiration: [The Pudding](https://pudding.cool/), [Studio Dumbar](https://studiodumbar.com/), "
+        "[Awwwards](https://www.awwwards.com/) and [Bloomberg Graphics](https://www.bloomberg.com/graphics)."
+    )
+    st.button("Explore analytics →", key="about_to_analytics", type="primary", on_click=navigate, args=("Analytics",))
+    footer()
+    st.stop()
 
 # ---------------------------------------------------------------------------
 # 2. Data loading
@@ -140,24 +215,22 @@ def summarise(frame: pd.DataFrame, keys) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# 3. Sidebar: data, navigation, filters
+# 3. Horizontal analytics navigation and filter toolbar
 # ---------------------------------------------------------------------------
-st.sidebar.markdown(
-    '<div class="pl-brand"><span class="pl-mark" aria-hidden="true">PL</span>'
-    '<div><strong>ProfitLens</strong><small>Retail analysis</small></div></div>',
-    unsafe_allow_html=True,
-)
-st.sidebar.caption("Dominick’s · Oatmeal & paper towels")
+with st.container(key="analysisnav"):
+    page = st.radio("Analysis views", ["Overview", "Products", "Weekly trends",
+                                      "Promotions", "Stores", "Data"],
+                    horizontal=True, label_visibility="collapsed", key="analytics_nav")
 
 if DATA_PATH.exists():
     source = DATA_PATH
 else:
-    st.sidebar.warning("data/cleaned_data.csv not found.")
-    source = st.sidebar.file_uploader("Upload cleaned_data.csv", type="csv")
+    st.warning("data/cleaned_data.csv not found.")
+    source = st.file_uploader("Upload cleaned_data.csv", type="csv")
     if source is None:
         st.title("ProfitLens")
         st.info("Run `python preprocessing/prepare_dominicks.py` to create `data/cleaned_data.csv`, "
-                "or upload the file in the sidebar.")
+                "or upload the file above.")
         st.stop()
 
 try:
@@ -166,38 +239,35 @@ except ValueError as err:
     st.error(str(err))
     st.stop()
 
-page = st.sidebar.radio("Navigate", ["Overview", "Products", "Weekly trends",
-                                     "Promotions", "Stores", "Data"])
-
-st.sidebar.divider()
-st.sidebar.subheader("Filters")
-
-wmin, wmax = int(data["week"].min()), int(data["week"].max())
-weeks = (st.sidebar.slider("Reporting weeks", wmin, wmax, (wmin, wmax), key="f_week")
-         if wmin < wmax else (wmin, wmax))
-week_anchor = pd.Timestamp("1989-09-14")
-first_date = week_anchor + pd.Timedelta(weeks[0]-1, unit="W")
-last_date = week_anchor + pd.Timedelta(weeks[1]-1, unit="W") + pd.Timedelta(days=6)
-st.sidebar.caption(f"{first_date:%d %b %Y} to {last_date:%d %b %Y} (week coverage)")
-
-def pick(label, column, help_text=None):
-    present = set(data[column].unique())
-    options = [o for o in PROMO_ORDER if o in present] if column == "promotion" else sorted(present)
-    return st.sidebar.multiselect(label, options, default=options, key=f"f_{column}", help=help_text)
-
-sel_cat = pick("Category", "category")
-sel_promo = pick("Promotion code", "promotion",
-                 "Source promotion field. A blank code can still include a promotion (see source manual).")
-all_stores = sorted(data["store"].unique())
-sel_store = st.sidebar.multiselect("Stores (leave empty = all stores)", all_stores, key="f_store")
-match_weeks = st.sidebar.checkbox("Match weeks across selected categories", key="f_common_weeks",
-    help="Keeps only weeks with records for every selected category, after the other filters. Useful for fair comparisons.")
-
 def reset_filters():
+    st.session_state.pop("saved_analytics", None)
     for k in [k for k in st.session_state if k.startswith("f_")]:
         del st.session_state[k]
 
-st.sidebar.button("Reset filters", on_click=reset_filters)
+def pick(container, label, column, help_text=None):
+    present = set(data[column].unique())
+    options = [o for o in PROMO_ORDER if o in present] if column == "promotion" else sorted(present)
+    return container.multiselect(label, options, default=options, key=f"f_{column}", help=help_text)
+
+with st.container(key="filters"):
+    with st.expander("Filter the analysis", expanded=False):
+        a, b, c, d = st.columns([1.25, 1.0, 1.55, 1.0], gap="medium")
+        wmin, wmax = int(data["week"].min()), int(data["week"].max())
+        weeks = (a.slider("Reporting weeks", wmin, wmax, (wmin, wmax), key="f_week")
+                 if wmin < wmax else (wmin, wmax))
+        week_anchor = pd.Timestamp("1989-09-14")
+        first_date = week_anchor + pd.Timedelta(weeks[0]-1, unit="W")
+        last_date = week_anchor + pd.Timedelta(weeks[1]-1, unit="W") + pd.Timedelta(days=6)
+        a.caption(f"{first_date:%d %b %Y} – {last_date:%d %b %Y}")
+        sel_cat = pick(b, "Category", "category")
+        sel_promo = pick(c, "Promotion code", "promotion",
+                         "A blank source code can still include a promotion.")
+        all_stores = sorted(data["store"].unique())
+        sel_store = d.multiselect("Stores (empty = all)", all_stores, key="f_store")
+        l, r = st.columns([4, 1], vertical_alignment="center")
+        match_weeks = l.checkbox("Match weeks across selected categories", key="f_common_weeks",
+            help="Keeps only weeks with records for every selected category, after the other filters.")
+        r.button("Reset filters", on_click=reset_filters, width="stretch")
 
 mask = (data["week"].between(*weeks) & data["category"].isin(sel_cat)
         & data["promotion"].isin(sel_promo))
@@ -209,14 +279,9 @@ if match_weeks and len(sel_cat) > 1:
     common_weeks = week_coverage[week_coverage.eq(len(sel_cat))].index
     df = df.loc[df["week"].isin(common_weeks)]
 
-st.sidebar.caption(f"Showing {len(df):,} of {len(data):,} records")
-st.sidebar.caption("Sales and gross profit are estimates derived from published prices and "
-                   "margins. Source: Kilts Center for Marketing, Chicago Booth.")
-st.sidebar.caption("Academic research use only. Run locally; do not publish or distribute restricted data.")
-
 st.markdown(
-    f'<div class="pl-context"><span>Dominick’s retail analysis</span>'
-    f'<span>{first_date:%d %b %Y} – {last_date:%d %b %Y} &nbsp; | &nbsp; {len(df):,} records</span></div>',
+    f'<div class="pl-context"><span>DOMINICK’S · HISTORICAL USD · {first_date:%d %b %Y} – {last_date:%d %b %Y}</span>'
+    f'<span>Showing {len(df):,} of {len(data):,} records</span></div>',
     unsafe_allow_html=True,
 )
 
@@ -237,32 +302,33 @@ def compact(value, prefix=""):
 def kpi_row(frame: pd.DataFrame):
     sales, gp = frame["sales"].sum(), frame["gross_profit"].sum()
     units = frame["move"].sum()
-    c = st.columns(5)
-    c[0].metric("Estimated sales", compact(sales, "$"), help=f"Exact total: ${sales:,.2f} USD")
-    c[1].metric("Estimated gross profit", compact(gp, "$"), help=f"Exact estimated total: ${gp:,.2f} USD")
-    c[2].metric("Gross margin", f"{margin(gp, sales):.2%}" if sales else "N/A")
-    c[3].metric("Units sold", compact(units), help=f"Exact units: {units:,.0f}")
-    c[4].metric("Loss-making records", f"{(frame['gross_profit'] < 0).mean():.2%}",
-                help="Share of store–product–week records with negative gross profit.")
+    with st.container(key="kpis"):
+        c = st.columns([1.2, 1.2, 1, 1, 1], gap="medium")
+        c[0].metric("Estimated sales", compact(sales, "$"), help=f"Exact total: ${sales:,.2f} USD")
+        c[1].metric("Estimated gross profit", compact(gp, "$"), help=f"Exact estimated total: ${gp:,.2f} USD")
+        c[2].metric("Gross margin", f"{margin(gp, sales):.2%}" if sales else "N/A")
+        c[3].metric("Units sold", compact(units), help=f"Exact units: {units:,.0f}")
+        c[4].metric("Loss-making records", f"{(frame['gross_profit'] < 0).mean():.2%}",
+                    help="Share of store–product–week records with negative gross profit.")
 
 
 def show(fig, height=400):
     # The chart title, plot, axes and legend share the same restrained type and grid.
     # Explicit update avoids Streamlit's default rainbow palette.
     fig.update_layout(
-        height=height, paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
-        font=dict(family="Arial, sans-serif", size=12, color=INK),
+        height=height, paper_bgcolor=PAPER, plot_bgcolor=PAPER,
+        font=dict(family="Archivo, Arial, sans-serif", size=12, color=INK),
         title=dict(x=0.045, xanchor="left", y=0.96,
-                   font=dict(family="Arial, sans-serif", size=15, color=INK)),
-        margin=dict(l=47, r=28, t=76, b=48), hoverlabel=dict(bgcolor="#263e36", font_color="#ffffff"),
+                   font=dict(family="Space Grotesk, Arial, sans-serif", size=17, color=INK)),
+        margin=dict(l=47, r=28, t=76, b=48), hoverlabel=dict(bgcolor=INK, font_color="#ffffff"),
         legend=dict(font=dict(size=11), bgcolor="rgba(255,255,255,0)", title_font_size=11),
-        colorway=[BLUE, "#a16b38", "#698b86", RED, "#8c9b95"],
+        colorway=[BLUE, "#b64e23", "#7895a8", RED, "#a6b6c3"], transition=dict(duration=240, easing="cubic-in-out"),
         bargap=.27,
     )
-    fig.update_xaxes(showline=True, linecolor=RULE, linewidth=1, gridcolor="#edf0ea",
-                     zerolinecolor="#9ca79e", tickfont=dict(size=11,color=MUTED), automargin=True,
+    fig.update_xaxes(showline=True, linecolor=RULE, linewidth=1, gridcolor="#e3ddd3",
+                     zerolinecolor="#8d99a5", tickfont=dict(size=11,color=MUTED), automargin=True,
                      title_font=dict(size=11,color=MUTED))
-    fig.update_yaxes(showline=False, gridcolor="#edf0ea", zerolinecolor="#9ca79e",
+    fig.update_yaxes(showline=False, gridcolor="#e3ddd3", zerolinecolor="#8d99a5",
                      tickfont=dict(size=11,color=MUTED), automargin=True,
                      title_font=dict(size=11,color=MUTED))
     st.plotly_chart(fig, width="stretch", theme=None, config={"displaylogo": False, "scrollZoom": False})
@@ -281,11 +347,11 @@ if page == "Overview":
         st.caption("Category coverage differs; use the matched-weeks filter for a like-for-like comparison.")
     st.caption("Oatmeal is the publisher's category label; it includes other hot cereals and a small number of unrelated items.")
 
-    left, right = st.columns([3, 2], gap="small")
+    left, right = st.columns([1.6, 1], gap="large")
     with left:
         w = summarise(df, "week")
         fig = go.Figure()
-        fig.add_bar(x=w["week"], y=w["sales"], name="Sales", marker_color="#c6d0c9", opacity=1)
+        fig.add_bar(x=w["week"], y=w["sales"], name="Sales", marker_color="#a6b6c3", opacity=1)
         fig.add_scatter(x=w["week"], y=w["gross_profit"], name="Gross profit", mode="lines",
                         line=dict(color=BLUE, width=1.8), yaxis="y2")
         fig.update_layout(title="Weekly sales and gross profit",
@@ -357,7 +423,7 @@ elif page == "Products":
                      labels={"gross_profit": "Estimated gross profit (USD)", "short": "", "result": ""},
                      title=f"Bottom {n} products by gross profit")
         fig.update_yaxes(categoryorder="array",categoryarray=bottom["short"].tolist())
-        fig.add_vline(x=0, line_width=1, line_color="#84948a")
+        fig.add_vline(x=0, line_width=1, line_color="#8896a5")
         fig.update_xaxes(tickangle=0,tickformat="$,.0f")
         show(fig, max(360, 29*n + 130))
 
@@ -369,7 +435,7 @@ elif page == "Products":
                              "category": "Category", "records": "Records"},
                      log_x=True, title="Product sales vs gross margin (bubble size = number of records)")
     fig.update_yaxes(tickformat=".1%")
-    fig.add_hline(y=0, line_width=1, line_color="#84948a")
+    fig.add_hline(y=0, line_width=1, line_color="#8896a5")
     show(fig, 460)
 
     loss = prod[prod["gross_profit"] < 0]
@@ -403,7 +469,7 @@ elif page == "Weekly trends":
                   title=f"Weekly {label.lower()} by category"
                         + (f" ({smooth}-week rolling average)" if smooth > 1 else ""))
     if measure == "gross_profit":
-        fig.add_hline(y=0, line_width=1, line_color="#84948a")
+        fig.add_hline(y=0, line_width=1, line_color="#8896a5")
     show(fig, 440)
 
     wk = summarise(df, ["week", "category"])
@@ -444,8 +510,8 @@ elif page == "Promotions":
         g["share"] = g["sales"] / g.groupby("category", observed=True)["sales"].transform("sum")
         fig = px.bar(g, x="category", y="share", color="promotion",
                      category_orders={"promotion": PROMO_ORDER},
-                     color_discrete_map={"No code": "#c6d0c9", "Bonus buy": "#326b5c", "Coupon": "#a16b38",
-                                         "Price reduction": "#b04e42", "Unknown code": "#687879"},
+                     color_discrete_map={"No code": "#a6b6c3", "Bonus buy": "#365f7b", "Coupon": "#b64e23",
+                                         "Price reduction": "#a63623", "Unknown code": "#65717e"},
                      hover_data={"sales": ":$,.0f", "share": ":.1%"},
                      labels={"category": "Category", "share": "Share of category sales",
                              "promotion": "Promotion code"},
@@ -496,7 +562,7 @@ elif page == "Stores":
         ends["store_label"] = "Store " + ends["store"].astype(str)
         ends = ends.sort_values("margin")
         fig = px.bar(ends, x="margin", y="store_label", color="group", orientation="h",
-                     color_discrete_map={"Highest margin": BLUE, "Lowest margin": "#a16b38"},
+                     color_discrete_map={"Highest margin": BLUE, "Lowest margin": "#b64e23"},
                      hover_data={"sales": ":$,.0f", "gross_profit": ":$,.0f", "store_label": False},
                      labels={"margin": "Gross margin", "store_label": "", "group": ""},
                      title="Highest and lowest store margins")
@@ -507,7 +573,7 @@ elif page == "Stores":
     pivot = sc.pivot(index="store", columns="category", values="margin")
     pivot = pivot.reindex(s.sort_values("margin", ascending=False)["store"])
     pivot.index = "Store " + pivot.index.astype(str)
-    fig = px.imshow(pivot.T, aspect="auto", color_continuous_scale=["#eef2e9", "#a8c4b4", "#326b5c"],
+    fig = px.imshow(pivot.T, aspect="auto", color_continuous_scale=["#efe8db", "#a6b6c3", "#365f7b"],
                     labels=dict(x="Store (sorted by overall margin, hover for ID)", y="Category", color="Margin"),
                     title="Gross margin by store and category")
     fig.update_coloraxes(colorbar_tickformat=".1%")
@@ -530,5 +596,5 @@ elif page == "Data":
     st.download_button("Download weekly summary of the filtered data (CSV)",
                        weekly.to_csv(index=False).encode(), "profitlens_weekly_summary.csv", "text/csv")
 
-st.sidebar.divider()
-st.sidebar.caption("CCS3133 Information Visualisation · ProfitLens")
+st.caption("Sales and estimated gross profit are derived from the published prices and margins. Source: Kilts Center for Marketing, Chicago Booth. Academic research use only.")
+footer()

@@ -58,3 +58,12 @@ The original layout was refreshed using familiar enterprise BI principles: a res
 - Re-ran all 19 real-data functional checks: PASS. Full-data KPI values, all six page chart counts, combined filters and 297 common weeks unchanged.
 - Re-ran Edge browser verification: PASS on all six pages at 1366 x 900; 693 downloaded aggregate rows matched; matched-week filter retained 1,710,566 records. All seven aggregate screenshots were regenerated.
 - No changes to source files, cleaning, metrics or analyses. This is automated technical verification, not newly collected human usability feedback.
+## Retail in Motion (20 December 2026)
+
+The presentation was redesigned with a landing page, muted retail video, credited retail photography, local typefaces, an About page, horizontal navigation and collapsible filter controls.
+
+- All 20 real-data functional checks passed, including cross-section filter preservation.
+- Edge browser verification passed for muted video playback, loaded typefaces, all six analytics views, About, a download of 693 aggregate records, the matched-week filter, and responsive 1366 px and 390 px views.
+- Screenshots 00–11 were regenerated and visually reviewed. The existing dataset, preprocessing, KPI equations and analytical measures are unchanged.
+- Raw and cleaned data remain local and excluded from Git. No human usability study was performed.
+- Authorized campus photos were not supplied; the About page links to the official AIU website instead.

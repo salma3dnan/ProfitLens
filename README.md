@@ -1,7 +1,13 @@
-# ProfitLens
+# ProfitLens - Retail in Motion
 **Interactive business profitability and product performance dashboard** | CCS3133 Information Visualisation | Salma, Shifa and Rim
 
 Explore historical retail sales, estimated gross profit and product performance using the Dominick's Finer Foods scanner dataset. The shared analysis uses 1,921,794 valid weekly store-product observations, 16 variables, 259 products and 93 stores from the publisher's oatmeal and paper towel categories. Reported weeks span 1-399, with different coverage by category.
+
+## Explore Retail in Motion
+
+Open the landing page for the project introduction, real licensed supermarket video, and analytics entry point. Analytics has six horizontal views and a collapsible filter toolbar above the charts. The About page credits media and explains the team and methodology.
+
+[Landing](screenshots/00-landing.png) | [Analytics overview](screenshots/01-overview.png) | [About](screenshots/08-about.png) | [All desktop and mobile evidence](screenshots/) | [Media credits and licences](static/MEDIA_CREDITS.md).
 
 ## Run locally
 Tested on Windows with Python 3.14.7. Install the dependency versions in requirements.txt. The data is not included in the repository. Download the four unchanged official CSVs into data/raw/ as described in [data/README.md](data/README.md).

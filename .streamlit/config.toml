@@ -1,6 +1,7 @@
 [server]
 address = "127.0.0.1"
 maxUploadSize = 300
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
@@ -10,8 +11,8 @@ toolbarMode = "minimal"
 
 [theme]
 base = "light"
-primaryColor = "#326b5c"
-backgroundColor = "#f6f5f0"
-secondaryBackgroundColor = "#e9ece5"
-textColor = "#25332f"
+primaryColor = "#b64e23"
+backgroundColor = "#f8f2e7"
+secondaryBackgroundColor = "#efe7da"
+textColor = "#142338"
 font = "sans serif"
