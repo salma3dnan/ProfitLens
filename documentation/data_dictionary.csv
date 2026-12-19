@@ -1,15 +1,17 @@
 variable,source_or_derived,meaning,datatype,measurement_level,unit,allowed_values_or_example
-week_start,Derived: WEEK,Thursday starting the observation week,date,Interval,calendar date,1994-01-06 to 1994-12-29
-week_id,Source: WEEK,Source sequential week number,integer,Interval,week,226?277
-store_id,Source: STORE,"Store identifier; group, not arithmetic",string,Nominal,none,97
-product_id,Source: UPC,Product identifier; preserve as text,string,Nominal,none,UPC
-category,Derived: source filename,Publisher product category,string,Nominal,none,Oatmeal; Paper Towels
-product_name,Source: DESCRIP; cleaned,Display product description; UPC remains identity,string,Nominal,none,Source name without leading ~ or $
-promotion_type,Source: SALE; normalized,Recorded promotion code or missing status,string,Nominal,none,Bonus Buy; Price Reduction; G (undocumented); Not recorded; Coupon if present
-units_sold,Source: MOVE,Single units sold; positive-sales subset,integer,Ratio,units,>0
-bundle_qty,Source: QTY,Number of items in price bundle,integer,Ratio,units per bundle,>0
-bundle_price_usd,Source: PRICE,Price of one stated bundle,float,Ratio,USD,>0
-revenue_usd,Derived,Bundle price ? units sold ? bundle quantity,float,Ratio,USD,>0
-gross_profit_usd,Derived,Estimated gross profit: revenue ? gross margin / 100,float,Ratio,USD,May be zero or negative
-implied_cogs_usd,Derived,Revenue minus estimated gross profit,float,Ratio,USD,Based on source gross margin
-gross_margin_pct,Source: PROFIT,Estimated gross profit as percentage of revenue,float,Ratio (percentage),%,May be zero or negative
+upc,Source UPC,Product identifier,string,Nominal,none,preserve digits
+sale,Source SALE,Original recorded promotion code; blank allowed,string,Nominal,none,blank; B; C; S; G
+store,Source STORE,Store identifier,integer,Nominal,none,positive ID
+week,Source WEEK,Sequential reporting week,integer,Interval,week,1-399; gaps possible
+move,Source MOVE,Single units sold,integer,Ratio,units,nonnegative
+qty,Source QTY,Units per price bundle,integer,Ratio,units per bundle,positive
+price,Source PRICE,Retail bundle price,float,Ratio,USD,positive
+profit,Source PROFIT,Estimated gross margin percentage,float,Ratio (percentage),%,may be negative
+ok,Source OK,Publisher validity flag,integer,Nominal,none,1 retained
+size,Source SIZE,Package size label,string,Nominal,none,source label
+product,Source DESCRIP; standardised,Product description (use UPC as identity),string,Nominal,none,source label; prefixes retained
+category,Derived from file,Publisher product category,string,Nominal,none,Oatmeal; Paper towels
+promotion,Derived from SALE,Recorded promotion or missing/unknown label,string,Nominal,none,No code; Bonus buy; Coupon; Price reduction; Unknown code
+unit_price,Derived,Bundle price divided by units per bundle,float,Ratio,USD per item,positive
+sales,Derived,Unit price multiplied by units sold,float,Ratio,USD,nonnegative
+gross_profit,Derived,Sales multiplied by reported margin divided by 100,float,Ratio,USD,can be negative

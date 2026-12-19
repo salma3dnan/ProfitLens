@@ -1,7 +1,7 @@
 # ProfitLens ? Dataset and preprocessing
 **CCS3133 | Salma's workstream | Technical review draft**
 
-Review and adapt these factual notes in your own words before submission. This file is a review aid, not evidence that the lecturer approved AI-authored work.
+Review and adapt these factual audit notes in your own words before submission. This file is a review aid, not evidence that the lecturer approved AI-authored work.
 
 ## Source and scope
 The dataset is historical retail scanner data from Dominick's Finer Foods, published by the Kilts Center for Marketing, University of Chicago Booth School of Business. It provides actual category, store, product, week, sales units, prices, estimated gross margins and promotion codes. It fits product performance and gross profitability analysis. Source: https://www.chicagobooth.edu/research/kilts/research-data/dominicks. The official manual explains bundle pricing, the gross margin percentage, the weekly calendar and validity flag. The academic-use-only terms are important: raw and cleaned data are local and are not tracked or distributed in a public dashboard.
@@ -15,40 +15,36 @@ The dataset is historical retail scanner data from Dominick's Finer Foods, publi
 | wptw.csv | 1,847,017 | 11 | Weeks 1?399 |
 | upcptw.csv | 164 | 7 | Product reference |
 
-The counts above describe the actual downloaded files, not estimates from other versions of the codebook. The movement files contain 3,180,482 rows; all match their category's unique UPC reference. See source_profile.csv, source_data_dictionary.csv (raw attributes) and data_dictionary.csv (14 final attributes). Each row represents one store-product-week, not an order or customer.
+The counts above describe the actual downloaded files, not estimates from other versions of the codebook. The movement files contain 3,180,482 rows; all match their category's unique UPC reference. See source_profile.csv, source_data_dictionary.csv (raw attributes) and data_dictionary.csv (16 shared output attributes). Each row represents one store-product-week, not an order or customer.
 
-## Quality assessment and method
-The notebook inspects both original categories before exclusions. The detailed reproducible evidence is in data_quality_log.csv. The full-source counts and the scoped final counts are not directly comparable as cleaning alone: selecting the period and product scope also removes rows.
+## Shared dataset reconciliation
+Technical alignment: this branch now runs the exact preparation script used in Shifa's EDA (PR #1, commit df91a3a). The earlier verified 52-week version is preserved at commit c8b7fba. Both periods are defensible; the new common scope avoids conflicting dashboards and findings.
 
-- Missing: 2,873,164 blank SALE codes; Paper Towels WSTART reference has 131 blanks. SALE blanks become Not recorded; WSTART is not used.
-- Duplicates: no duplicate store-product-week keys or fully duplicated records detected.
-- Incorrect: 210 positive-unit source rows have zero price; none remain in selected valid positive sales. Check negative units, negative price, and QTY below one.
-- Inconsistent formats: 422,085 joined movement descriptions begin with ~ or $. Remove display prefixes, preserve original source and product identity. A 20-character description is only a possible source length limit, not proof of truncation.
-- Outliers: full-source IQR threshold for valid positive units is 23 for oatmeal and 153 for paper towels; 72,752 and 75,531 above the thresholds. Valid unusually large sales are retained; 10,877 and 7,338 exceed those same thresholds after scope/cleaning.
-- Invalid: 33,362 source records marked OK=0; only 2 within selected weeks. Exclude flags. The source has 1,250,138 zero-unit records, a legitimate no-sale state; exclude from positive-sales analysis, not because every no-sale observation is an error.
-
-## Sequential selection
-| Step | Oatmeal | Paper Towels | Total |
+| Step | Oatmeal | Paper towels | Total |
 |---|---:|---:|---:|
-| Matched original rows | 1,333,465 | 1,847,017 | 3,180,482 |
-| Weeks 226?277 | 237,012 | 273,872 | 510,884 |
-| OK=1 | 237,010 | 273,872 | 510,882 |
-| Exclude unrelated UPCs from oatmeal | 235,006 | 273,872 | 508,878 |
-| Positive sales | 165,234 | 129,613 | 294,847 |
+| Original movements | 1,333,465 | 1,847,017 | 3,180,482 |
+| Valid keys and numeric values | 1,333,465 | 1,847,017 | 3,180,482 |
+| OK=1 | 1,328,384 | 1,818,736 | 3,147,120 |
+| Valid business values | 981,037 | 940,757 | 1,921,794 |
+| Exact duplicates removed | 981,037 | 940,757 | 1,921,794 |
+| Conflicting keys removed | 981,037 | 940,757 | 1,921,794 |
+| Matched final records | 981,037 | 940,757 | 1,921,794 |
 
-The 52-week scope starts 6 January 1994; final week begins 29 December 1994 and ends 4 January 1995. Three unrelated UPCs (7235900007, 7235900070, 4641856835) are excluded from the Oatmeal source category. The remaining product names preserve its wider hot-cereal definition. Store 97 remains in totals, but only has four weeks. Positive valid sales with zero or negative margins are retained. The source promo code G is undocumented in the reviewed section, rather than guessed.
+The six quality checks remain in data_quality_log.csv, with source counts and counts after the shared cleaning rules. Empty original SALE codes are retained in the raw-code field but classified as No code in promotion; this does not prove an absence of promotions. Source description markers are retained to match the EDA; product identity is UPC, not display name. The 131 blank WSTART reference values are not required. Valid outliers and negative or zero gross margins remain. All retained observations match the product reference; no repeated category-UPC-store-week keys were found.
 
-## Financial measures and validation
-Revenue = bundle price ? units sold / bundle quantity. Estimated gross profit = revenue ? gross margin percent / 100. Implied COGS = revenue ? gross profit. Aggregate gross margin = 100 ? total gross profit / total revenue (undefined for zero revenue). These are gross estimates based on average stock acquisition cost, not net earnings. Source values are historical USD; no inflation adjustment.
+## Verified output
+| Category | Week range | Observed weeks | Records | Sales (USD) | Est. gross profit (USD) | Units |
+|---|---|---:|---:|---:|---:|---:|
+| Oatmeal | 91-399 | 305 | 981,037 | $23,677,411.37 | $5,289,641.31 | 10,173,965 |
+| Paper towels | 1-399 | 388 | 940,757 | $64,007,626.45 | $10,682,446.34 | 62,739,877 |
 
-Final output: 294,847 rows, 14 variables, 136 distinct products, 85 stores, 52 weeks. The original cleaned file was independently compared against the source sales keys and values. The revised notebook reproduced it in a clean Python process; bundle and empty-filter unit tests passed, dates and revenue/profit/cost reconcile, and no required missing values or duplicate keys remain.
+Combined: 1,921,794 records, 16 variables, 259 products, 93 stores, 396 observed weeks, $87,685,037.82 sales, $15,972,087.64 estimated gross profit, 18.215294% sales-weighted gross margin and 72,913,842 units. The notebook independently matches every retained key and input to the original files, tests bundle pricing, and checks the output financial identities. Its CSV is byte-identical to the independently executed shared preparation script.
 
-## Limitations to explain in your presentation
-- Historical data from two categories, not a modern comprehensive business or all stores/products.
-- Weekly aggregates, not individual purchase, customer, or order records.
-- Positive-sales-only scope omits no-sale rows, so it cannot assess zero-sales weeks.
-- Store 97 has 147 rows and four weeks: keep totals but flag comparisons.
-- 426 rows have 0% margin; 3,627 have negative margins. Both are retained as possible genuine outcomes.
-- 252,530 promotions are Not recorded; no claim that these had no discount. G has 3,695 records with unknown exact meaning.
-- Promotions are coded rather than quantified discounts; comparisons are associations, not causal effects.
-- Verify lecturer acceptance of the weekly aggregation and explain the decisions in your own words.
+## Review issues for the team
+- Oatmeal and paper towels have different week coverage. Their ranges overlap in weeks 91-399, but only 297 reporting weeks actually occur in both categories. Use common observed weeks when making like-for-like trend or performance comparisons.
+- Store coverage differs; compare stores only when coverage and category mix are appropriately considered.
+- The publisher's Oatmeal category includes other hot cereals and 241 retained records from three unrelated UPCs. The shared version retains them to match the EDA. Decide together whether to exclude them and rerun all outputs.
+- Original SALE blanks and unknown codes are not proof of no promotion. Preserve source code and explain the category label.
+- Zero-unit observations with nonpositive prices do not survive the shared cleaning rules. Do not interpret this output as a complete availability or no-sale panel.
+- Source prices and gross margin percentages give estimated gross profit, not net earnings. No customer, order, or discount-depth data is available. The figures are historical nominal USD.
+- The cleaned data remains local because of the source terms. The question paper prohibits copy-pasting AI-generated work; students must review, reproduce and write their own explanations.

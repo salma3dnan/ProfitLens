@@ -16,6 +16,8 @@ def add_financial_columns(df):
 
 def calculate_kpis(df):
     """Calculate six KPIs for the rows remaining after any dashboard filter."""
+    if {"sales", "gross_profit", "move", "upc", "store"}.issubset(df.columns):
+        df = df.rename(columns={"sales":"revenue_usd", "gross_profit":"gross_profit_usd", "move":"units_sold", "upc":"product_id", "store":"store_id"})
     revenue = float(df["revenue_usd"].sum())
     profit = float(df["gross_profit_usd"].sum())
     return {

@@ -1,38 +1,35 @@
-# ProfitLens ? Data handoff to Shifa and Rim
-**Validated data scope: Dominick's Oatmeal and Paper Towels, weeks 226?277.**
+# ProfitLens | Shared data handoff (technical review)
 
-Every row is one store, product and week. Weekly dates run from Thursday 1994-01-06 to Thursday 1994-12-29; last week ends 1995-01-04. Final data: 294,847 rows, 14 columns, 136 products and 85 stores.
+**Canonical preparation:** preprocessing/prepare_dominicks.py, copied unchanged from Shifa's reviewed branch. The preprocessing notebook uses the same function and independently audits the source. The old 1994-only version remains in commit c8b7fba and the local ignored cleaned_1994.csv on Salma's computer.
 
-## Reproduce on your computer
-1. Clone/pull the agreed private ProfitLens branch. Use the correct working branch for your part.
-2. Download the four originals from https://www.chicagobooth.edu/research/kilts/research-data/dominicks and place them unchanged in data/raw. See data/README.md.
-3. Create a Python virtual environment, then install requirements.txt. The reviewed environment uses Python 3.14.7.
-4. Open preprocessing/data_cleaning.ipynb in VS Code, select the environment's Python kernel, and Run All. The notebook creates data/cleaned_data.csv and the audit tables locally.
-5. Read the CSV with store_id and product_id as strings and parse week_start as datetime. Keep raw and cleaned data out of Git and public deployment; obey provider's academic research terms.
+## Reproduce locally
+1. Download unchanged official woat.csv, upcoat.csv, wptw.csv and upcptw.csv from https://www.chicagobooth.edu/research/kilts/research-data/dominicks into data/raw.
+2. Install the needed dependencies. Run python preprocessing/prepare_dominicks.py from the repo root OR Run All in preprocessing/data_cleaning.ipynb. Both write the same data/cleaned_data.csv.
+3. Shifa: run analysis/eda.ipynb. Rim: run streamlit run app.py once the branches are integrated. Keep restricted source and generated datasets out of Git.
 
-## Schema and financial definitions
-See data_dictionary.csv for all 14 field definitions. Use product_id as the stable identity and product_name as a display label. Filter by week_start/week_id, category, store_id and promotion_type. Use preprocessing.financial_metrics.calculate_kpis(filtered_dataframe) when the app runs from project root. The revenue and profit figures are gross, not net. Overall margin is total gross profit / total revenue ? 100, never an average of row margins. The module returns None for zero revenue.
+## Verified shared CSV
+| Category | Week range | Observed weeks | Records | Sales (USD) | Est. gross profit (USD) | Units |
+|---|---|---:|---:|---:|---:|---:|
+| Oatmeal | 91-399 | 305 | 981,037 | $23,677,411.37 | $5,289,641.31 | 10,173,965 |
+| Paper towels | 1-399 | 388 | 940,757 | $64,007,626.45 | $10,682,446.34 | 62,739,877 |
 
-| KPI | Verified result |
+| KPI | Value |
 |---|---:|
-| Revenue (USD) | 11,831,550.97 |
-| Estimated gross profit (USD) | 2,100,816.1732096765 |
-| Implied COGS (USD) | 9,730,734.796790324 |
-| Gross margin | 17.756050567981248% |
-| Units sold | 10,178,553 |
-| Products | 136 |
-| Stores | 85 |
+| Records | 1,921,794 |
+| Variables | 16 |
+| Sales | $87,685,037.82 |
+| Estimated gross profit | $15,972,087.64 |
+| Gross margin | 18.215294% |
+| Units | 72,913,842 |
+| Products | 259 |
+| Stores | 93 |
 
-| Category | Rows | Revenue (USD) | Estimated gross profit (USD) | Units |
-|---|---:|---:|---:|---:|
-| Oatmeal | 165,234 | 3,957,461.29 | 896,928.32 | 1,768,757 |
-| Paper Towels | 129,613 | 7,874,089.68 | 1,203,887.86 | 8,409,796 |
+Schema: upc, sale, store, week, move, qty, price, profit, ok, size, product, category, promotion, unit_price, sales, gross_profit. See data_dictionary.csv. Sale is the original code and can be blank; promotion is the usable label. Use sales = price / qty * move and gross_profit = sales * profit / 100. Aggregate margin is 100 * total gross profit / total sales, not an average of row margins.
 
-## Shifa (EDA)
-Use product/category, weekly trends, profitability distribution, store and promotion comparisons. Store 97 coverage is incomplete (four weeks, 147 rows); do not rank it as directly comparable. High outliers and negative margins can be real. Product category Oatmeal covers hot cereals; missing promotion codes are Not recorded. Do not infer customer behaviour or discount percentages.
+## Team review
+- Both EDA and dashboard must use this output. Oatmeal and Paper towels have differing week coverage; use the 297 common observed weeks for like-for-like comparisons. Flag uneven store coverage.
+- Source Oatmeal includes three unrelated UPCs (241 retained observations). Source name markers remain, and unknown promotion codes are not guessed. Review the scope as a team.
+- The CSV matches Shifa's script exactly. Rim's expected ten fields are present. Full dashboard interactive testing and integration of teammate branches remain separate tasks.
+- This is factual audit evidence, not a ready-to-submit report. Review the lecturer's AI-use restriction.
 
-## Rim (dashboard)
-Use the cleaned dataset and metric helper on the same filtered table for cards and charts. Provide date and category filters at minimum; store and promotion are additional options. Treat empty results gracefully (margin unavailable). Ensure totals above reconcile with filters cleared, and use USD. Keep restricted data private.
-
-## Retention and ownership
-Shifa owns EDA and chart explanations; Rim owns dashboard design and evaluation. Salma checks data/metrics against the source. Data provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business. Academic use only. Review the source's terms before sharing any data, including with a private repository.
+Data provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business. Academic research use only; no distribution of the raw or cleaned CSV.

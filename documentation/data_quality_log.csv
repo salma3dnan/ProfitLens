@@ -1,15 +1,15 @@
 category,issue,detection_rule,before_count,handling_decision,after_count,reason
-Oatmeal,Missing,Movement STORE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement UPC: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement WEEK: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement MOVE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement QTY: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement PRICE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement SALE: null,1229568,Label missing SALE; verify other required fields,0,"Missing promotion means Not recorded, not No promotion."
-Oatmeal,Missing,Movement PROFIT: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement OK: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement PRICE_HEX: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Oatmeal,Missing,Movement PROFIT_HEX: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement STORE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement UPC: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement WEEK: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement MOVE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement QTY: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement PRICE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement SALE: null,1229568,Label missing promotion; preserve raw SALE code,0,No code means not recorded; a promotion may still have occurred.
+Oatmeal,Missing,Movement PROFIT: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement OK: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement PRICE_HEX: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Oatmeal,Missing,Movement PROFIT_HEX: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
 Oatmeal,Missing,Product reference COM_CODE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
 Oatmeal,Missing,Product reference UPC: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
 Oatmeal,Missing,Product reference DESCRIP: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
@@ -18,41 +18,41 @@ Oatmeal,Missing,Product reference CASE: null,0,"Use UPC, DESCRIP and SIZE only",
 Oatmeal,Missing,Product reference NITEM: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
 Oatmeal,Duplicates,STORE + UPC + WEEK,0,Verify key uniqueness,0,A row is a store-product-week.
 Oatmeal,Duplicates,Fully identical movement rows,0,No duplicate removal needed,0,Exact repeats checked.
-Oatmeal,Incorrect values,MOVE > 0 and PRICE == 0,58,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Oatmeal,Incorrect values,MOVE < 0,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Oatmeal,Incorrect values,PRICE < 0,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Oatmeal,Incorrect values,QTY < 1,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Oatmeal,Inconsistent formats,Product description starts with ~ or $,162800,Strip leading markers for display,0,Preserve raw description in source; use UPC as identity.
-Oatmeal,Inconsistent formats,Product description exactly 20 characters,921212,Retain; possible source length limit,84520,Do not invent missing parts of a product name.
-Oatmeal,Outliers,Valid positive MOVE > full-category Q3 + 1.5*IQR (23),72752,Retain valid high sales,10877,Same source threshold used before and after; outliers can be genuine.
+Oatmeal,Incorrect values,MOVE > 0 and PRICE == 0,58,Check retained observations,0,Retained observations must have usable quantity and price.
+Oatmeal,Incorrect values,MOVE < 0,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Oatmeal,Incorrect values,PRICE < 0,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Oatmeal,Incorrect values,QTY < 1,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Oatmeal,Inconsistent formats,Product description starts with ~ or $,162800,Retain source markers; standardise whitespace,95049,Preserve raw description in source; use UPC as identity.
+Oatmeal,Inconsistent formats,Product description exactly 20 characters,921212,Retain; possible source length limit,651798,Do not invent missing parts of a product name.
+Oatmeal,Outliers,Valid positive MOVE > full-category Q3 + 1.5*IQR (23),72752,Retain valid high sales,72752,Same source threshold used before and after; outliers can be genuine.
 Oatmeal,Invalid observations,OK == 0,5081,Exclude,0,Publisher validity flag.
-Oatmeal,Invalid observations,MOVE == 0 (no sale; not inherently invalid),352144,Scope to sold units,0,No-sale weeks are outside positive-sales analysis.
-Paper Towels,Missing,Movement STORE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement UPC: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement WEEK: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement MOVE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement PRICE: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement QTY: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement SALE: null,1643596,Label missing SALE; verify other required fields,0,"Missing promotion means Not recorded, not No promotion."
-Paper Towels,Missing,Movement PROFIT: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement OK: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement PRICE_HEX: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Movement PROFIT_HEX: null,0,Label missing SALE; verify other required fields,0,No imputation of numerical or key values.
-Paper Towels,Missing,Product reference COM_CODE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference UPC: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference DESCRIP: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference SIZE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference CASE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference WSTART: null,131,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Missing,Product reference NITEM: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
-Paper Towels,Duplicates,STORE + UPC + WEEK,0,Verify key uniqueness,0,A row is a store-product-week.
-Paper Towels,Duplicates,Fully identical movement rows,0,No duplicate removal needed,0,Exact repeats checked.
-Paper Towels,Incorrect values,MOVE > 0 and PRICE == 0,152,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Paper Towels,Incorrect values,MOVE < 0,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Paper Towels,Incorrect values,PRICE < 0,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Paper Towels,Incorrect values,QTY < 1,0,Check final positive sales,0,Selected valid sales must have usable quantity and price.
-Paper Towels,Inconsistent formats,Product description starts with ~ or $,259285,Strip leading markers for display,0,Preserve raw description in source; use UPC as identity.
-Paper Towels,Inconsistent formats,Product description exactly 20 characters,1342445,Retain; possible source length limit,64026,Do not invent missing parts of a product name.
-Paper Towels,Outliers,Valid positive MOVE > full-category Q3 + 1.5*IQR (153),75531,Retain valid high sales,7338,Same source threshold used before and after; outliers can be genuine.
-Paper Towels,Invalid observations,OK == 0,28281,Exclude,0,Publisher validity flag.
-Paper Towels,Invalid observations,MOVE == 0 (no sale; not inherently invalid),897994,Scope to sold units,0,No-sale weeks are outside positive-sales analysis.
+Oatmeal,Invalid observations,MOVE == 0 (no sale; not inherently invalid),352144,Exclude nonpositive-price observations; no-sale alone is not invalid,0,Observed zero-unit rows do not survive the other validity checks.
+Paper towels,Missing,Movement STORE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement UPC: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement WEEK: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement MOVE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement PRICE: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement QTY: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement SALE: null,1643596,Label missing promotion; preserve raw SALE code,0,No code means not recorded; a promotion may still have occurred.
+Paper towels,Missing,Movement PROFIT: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement OK: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement PRICE_HEX: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Movement PROFIT_HEX: null,0,Label missing promotion; preserve raw SALE code,0,No imputation of numerical or key values.
+Paper towels,Missing,Product reference COM_CODE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference UPC: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference DESCRIP: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference SIZE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference CASE: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference WSTART: null,131,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Missing,Product reference NITEM: null,0,"Use UPC, DESCRIP and SIZE only",N/A (reference table),Unused reference attributes do not enter the final dataset; retain originals.
+Paper towels,Duplicates,STORE + UPC + WEEK,0,Verify key uniqueness,0,A row is a store-product-week.
+Paper towels,Duplicates,Fully identical movement rows,0,No duplicate removal needed,0,Exact repeats checked.
+Paper towels,Incorrect values,MOVE > 0 and PRICE == 0,152,Check retained observations,0,Retained observations must have usable quantity and price.
+Paper towels,Incorrect values,MOVE < 0,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Paper towels,Incorrect values,PRICE < 0,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Paper towels,Incorrect values,QTY < 1,0,Check retained observations,0,Retained observations must have usable quantity and price.
+Paper towels,Inconsistent formats,Product description starts with ~ or $,259285,Retain source markers; standardise whitespace,155153,Preserve raw description in source; use UPC as identity.
+Paper towels,Inconsistent formats,Product description exactly 20 characters,1342445,Retain; possible source length limit,632633,Do not invent missing parts of a product name.
+Paper towels,Outliers,Valid positive MOVE > full-category Q3 + 1.5*IQR (153),75531,Retain valid high sales,75531,Same source threshold used before and after; outliers can be genuine.
+Paper towels,Invalid observations,OK == 0,28281,Exclude,0,Publisher validity flag.
+Paper towels,Invalid observations,MOVE == 0 (no sale; not inherently invalid),897994,Exclude nonpositive-price observations; no-sale alone is not invalid,0,Observed zero-unit rows do not survive the other validity checks.
