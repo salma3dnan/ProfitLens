@@ -5,7 +5,7 @@
 ## Reproduce locally
 1. Download unchanged official woat.csv, upcoat.csv, wptw.csv and upcptw.csv from https://www.chicagobooth.edu/research/kilts/research-data/dominicks into data/raw.
 2. Install the needed dependencies. Run python preprocessing/prepare_dominicks.py from the repo root OR Run All in preprocessing/data_cleaning.ipynb. Both write the same data/cleaned_data.csv.
-3. Shifa: run analysis/eda.ipynb. Rim: run streamlit run app.py once the branches are integrated. Keep restricted source and generated datasets out of Git.
+3. Shifa: run analysis/eda.ipynb. Rim: run streamlit run app.py from the integrated branch. Keep restricted source and generated datasets out of Git.
 
 ## Verified shared CSV
 | Category | Week range | Observed weeks | Records | Sales (USD) | Est. gross profit (USD) | Units |
@@ -29,7 +29,7 @@ Schema: upc, sale, store, week, move, qty, price, profit, ok, size, product, cat
 ## Team review
 - Both EDA and dashboard must use this output. Oatmeal and Paper towels have differing week coverage; use the 297 common observed weeks for like-for-like comparisons. Flag uneven store coverage.
 - Source Oatmeal includes three unrelated UPCs (241 retained observations). Source name markers remain, and unknown promotion codes are not guessed. Review the scope as a team.
-- The CSV matches Shifa's script exactly. Rim's expected ten fields are present. Full dashboard interactive testing and integration of teammate branches remain separate tasks.
+- The CSV matches Shifa's script exactly. Rim's expected ten fields are present. The integrated release has verified dashboard page and filter tests; see docs/verification_results.md.
 - This is factual audit evidence, not a ready-to-submit report. Review the lecturer's AI-use restriction.
 
 Data provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business. Academic research use only; no distribution of the raw or cleaned CSV.

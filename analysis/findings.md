@@ -47,3 +47,6 @@ Sales-weighted margins across the 93 stores ranged from **13.80% to 23.18%**. Th
 ## Data checks
 
 Both source ZIPs passed CRC validation. The pipeline started with 3,180,482 rows, excluded 33,362 rows flagged by the source, and excluded 1,225,326 additional zero-unit observations with nonpositive prices. No retained category–UPC–store–week keys were duplicated, and every retained record matched a product description. The notebook independently recomputed sales and gross profit, checked that grouped totals reconcile, and executed all six chart sections. Raw archives and the cleaned CSV are stored locally.
+
+## Additional review evidence
+The shared nominal range 91-399 differs from the actual intersection of 297 observed reporting weeks. See the additional [box plot](charts/07-profit-boxplot.png) and [common-week sales composition](charts/08-common-week-sales-share.png) in the executed notebook. Review and explain any additional findings in your own words; no new interpretation is asserted here.

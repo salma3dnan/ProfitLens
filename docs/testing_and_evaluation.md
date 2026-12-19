@@ -2,7 +2,7 @@
 
 Workstream: Dashboard & evaluation (Rim)
 
-> **Status:** The tests below were run on **synthetic data in the same format as `data/cleaned_data.csv`** (`tests/make_test_data.py`, 1.9 million rows, the size of the real file). Before submitting, run `python preprocessing/prepare_dominicks.py` on the real Dominick's files, repeat every test, and replace the "Result" figures with real ones.
+> **Original synthetic test record:** The tests below were run on **synthetic data in the same format as `data/cleaned_data.csv`** (`tests/make_test_data.py`, 1.9 million rows, the size of the real file). The integration QA now includes a separate actual-data run: see [verification results](verification_results.md). The synthetic figures below are retained as historical test evidence, not project findings.
 
 ## 1. Dashboard structure
 
@@ -19,12 +19,12 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 
 **How the brief's questions map to this dataset**
 - *Discounts:* the files do not record discount depth, so the dashboard uses the source **promotion code** (bonus buy, coupon, price reduction, no code). This is explained on the Promotions page.
-- *Regions / customer segments:* the files have neither, so the dashboard compares **stores** (identified by ID only). The brief says "where available", so this is allowed.
+- *Regions / customer segments:* the files have neither, so the dashboard compares **stores** (identified by ID only). No customer or region analysis is claimed.
 - *Time:* the data uses Dominick's reporting week numbers (1–399), not calendar dates.
 
 **Requirement check**
 - At least 5 visualizations: met (12 charts plus 5 KPI cards)
-- At least 2 interactive filters: met (week range, category, promotion code, store, plus page-level controls: Top-N, minimum records, measure toggle, rolling average)
+- At least 2 interactive filters: met (week range, category, promotion code, store, matched-week comparison, plus page-level controls: Top-N, minimum records, measure toggle, rolling average)
 - Clear navigation: met (sidebar page menu)
 - Titles, axis labels, units and legends: present on every chart
 - Consistent colour: blue = gross profit, red = loss, grey = sales, orange/teal = oatmeal/paper towels
@@ -44,7 +44,7 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 | T9 | Missing required column | Clear error naming the column | Pass |
 | T10 | Minimum-records slider set too high on Products | Warning instead of empty charts | Pass |
 | T11 | Cleaned CSV regenerated while the app is running | App reloads the new file, not stale cached data | Pass (fixed during testing: cache now keyed on file modification time) |
-| T12 | Download weekly summary | CSV matches the filtered data | To check manually |
+| T12 | Download weekly summary | CSV matches the filtered data | Verified on real data; see verification_results.md |
 
 ## 3. Usability checks (to do manually with the real data)
 
@@ -69,8 +69,8 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 - Sales and gross profit are estimates from published prices and margin percentages, and their precision is limited.
 - Only two product categories are covered, not the whole chain.
 - Promotion comparisons show association only: margins also depend on which products, stores and weeks were promoted, and a blank code can still include a promotion.
-- Reporting weeks are not converted to calendar dates, so seasonality is harder to read.
-- The full cleaned file (about 1.9M rows) takes a few seconds to load the first time. Deploying it online would need the file hosted with the app.
+- Reporting-week charts retain the original week indices; the sidebar displays the corresponding calendar-date range. Missing weeks are gaps, not zero sales.
+- The full cleaned file (about 1.9M rows) takes a few seconds to load the first time. The provider's terms restrict use to academic research; run locally and do not host the file on a public deployment.
 
 **Possible improvements:** convert week numbers to calendar dates using the source manual's week table; store clustering; comparison with the previous period on the KPI cards; drill-down from category to product to store.
 
@@ -87,4 +87,4 @@ Alternatives considered: Power BI and Tableau are strong drag-and-drop BI tools,
 
 ## 6. Screenshots
 
-Add to `screenshots/` after running on the real data: one per page, plus one with filters applied (e.g. a single store and "Price reduction") to show interactivity.
+See screenshots/ for local aggregate dashboard evidence. Do not share raw-record previews. Record actual manual usability feedback before submission.
