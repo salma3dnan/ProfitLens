@@ -30,13 +30,73 @@ DTYPES = {"upc": "string", "store": "int32", "week": "int32", "move": "int32",
           "product": "string", "size": "string", "category": "category",
           "promotion": "category", "sales": "float64", "gross_profit": "float64"}
 
-# Colour rules used on every chart: blue = gross profit, red = loss, grey = sales.
-BLUE, RED, GREY = "#2563eb", "#dc2626", "#64748b"
-CATEGORY_COLORS = {"Oatmeal": "#d97706", "Paper towels": "#0891b2"}
-DIVERGING = [[0, RED], [0.5, "#f1f5f9"], [1, BLUE]]
+# ProfitLens visual language: restrained inks, warm paper, green profit and rust losses.
+# Category hues remain distinct and consistent across views.
+INK, MUTED, PAPER, RULE = "#25332f", "#606f67", "#f6f5f0", "#dadfd7"
+BLUE, RED, GREY = "#326b5c", "#b04e42", "#8c9b95"
+CATEGORY_COLORS = {"Oatmeal": "#a16b38", "Paper towels": "#326b5c"}
+DIVERGING = [[0, RED], [0.5, "#f3f0e8"], [1, BLUE]]
+COMPARISON_SCALE = [[0, "#a16b38"], [0.5, "#d4dad0"], [1, BLUE]]
 PROMO_ORDER = ["No code", "Bonus buy", "Coupon", "Price reduction", "Unknown code"]
 
-st.set_page_config(page_title="ProfitLens", page_icon="📊", layout="wide")
+st.set_page_config(page_title="ProfitLens | Retail performance", layout="wide")
+
+# Original editorial BI treatment. Pure CSS keeps the Streamlit widgets accessible,
+# keyboard-operable and connected to the unchanged filter state.
+st.markdown("""
+<style>
+:root { --pl-ink:#25332f; --pl-paper:#f6f5f0; --pl-muted:#606f67; --pl-line:#dadfd7; }
+.stApp { background:var(--pl-paper); color:var(--pl-ink); }
+[data-testid="stHeader"] { background:transparent; }
+[data-testid="stMainBlockContainer"] { max-width:1600px; padding:2.2rem 2.4rem 3rem; }
+[data-testid="stMainBlockContainer"] > div { gap:1rem; }
+[data-testid="stSidebar"] { background:#e9ece5; border-right:1px solid #cbd3ca; }
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top:0; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.7rem; }
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-top:1.4rem; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color:#53645a !important; }
+.pl-brand { background:#263e36; color:#fff; display:flex; align-items:center; gap:11px;
+  padding:17px 15px; margin:0 0 4px; border-left:4px solid #c49359; }
+.pl-mark { font-size:18px; font-weight:700; letter-spacing:-1.4px; width:36px; height:36px;
+  display:grid; place-items:center; border:1px solid #a8b9ad; color:#f2f2e8; flex-shrink:0; }
+.pl-brand strong { font-family:Georgia,serif; font-size:23px; font-weight:normal; letter-spacing:-.7px;
+  line-height:1.05; display:block; }
+.pl-brand small { font-size:10px; color:#c6d5ca; display:block; margin-top:5px; letter-spacing:.65px; text-transform:uppercase; }
+[data-testid="stSidebar"] div[role="radiogroup"] { gap:0 !important; }
+[data-testid="stSidebar"] div[role="radiogroup"] label { min-height:32px; width:100%; padding:5px 10px; margin:0; border-radius:0;
+  border-left:3px solid transparent; font-weight:500; }
+[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background:#d2e0d5; border-left-color:#326b5c; font-weight:700; }
+[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background:#dce4d9; }
+[data-testid="stSidebar"] div[role="radiogroup"] label:focus-within { outline:2px solid #326b5c; outline-offset:-2px; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size:.8rem; font-weight:600; }
+[data-testid="stSidebar"] h3 { font-size:1rem; font-weight:700; }
+[data-testid="stSidebar"] hr { margin:.45rem 0; border-color:#cbd3ca; }
+h1 { font-family:Georgia, 'Times New Roman',serif !important; font-weight:400 !important;
+  font-size:clamp(1.8rem, 3.7vw, 2.75rem) !important; letter-spacing:-.045em !important;
+  line-height:1.13 !important; padding-top:0 !important; padding-bottom:0 !important; color:var(--pl-ink) !important; }
+h2,h3 { font-weight:650 !important; letter-spacing:-.025em; }
+.pl-context { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:0 0 12px;
+  margin:0 0 4px; border-bottom:1px solid var(--pl-line); color:#52645a; font-size:12px; font-weight:600; }
+.pl-context span:first-child { color:#366455; letter-spacing:.8px; text-transform:uppercase; }
+[data-testid="stMetric"] { background:#ffffff; border:1px solid var(--pl-line); border-top:3px solid #809489;
+  border-radius:0; padding:13px 12px 11px; min-height:104px; }
+[data-testid="stMetric"] [data-testid="stMetricLabel"] p { font-size:12px !important; font-weight:600; color:#52645a; }
+[data-testid="stMetricValue"] { font-variant-numeric:tabular-nums; font-size:clamp(1.1rem, 2.25vw, 1.9rem) !important;
+  font-weight:650; letter-spacing:-.045em; color:var(--pl-ink); }
+[data-testid="stHorizontalBlock"] > div:nth-child(2) [data-testid="stMetric"] { border-top-color:#326b5c; }
+[data-testid="stHorizontalBlock"] > div:nth-child(5) [data-testid="stMetric"] { border-top-color:#b04e42; }
+[data-testid="stPlotlyChart"] { background:#fff; border:1px solid var(--pl-line); border-radius:0; overflow:hidden; }
+[data-testid="stDataFrame"] { border:1px solid var(--pl-line); border-radius:0; background:white; }
+[data-testid="stAlert"] { border-radius:0; border-left:3px solid #809489; background:#e8eee7; }
+[data-testid="stAlert"] p { color:#344d41; font-size:.83rem; }
+[data-testid="stButton"] button, [data-testid="stDownloadButton"] button { border-radius:2px; font-weight:600; }
+[data-testid="stSidebar"] [data-testid="stButton"] button { width:100%; border:1px solid #8b9b8e; background:#f6f5f0; color:#263e36; }
+[data-baseweb="select"] > div { border-radius:2px; }
+[data-testid="stSidebar"] [data-baseweb="tag"] { border-radius:2px; }
+@media (max-width: 1050px) { [data-testid="stMainBlockContainer"] { padding:1.8rem 1.4rem; } }
+@media (max-width: 640px) { [data-testid="stMainBlockContainer"] { padding:1.2rem .85rem; } }
+</style>
+""", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -82,8 +142,12 @@ def summarise(frame: pd.DataFrame, keys) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # 3. Sidebar: data, navigation, filters
 # ---------------------------------------------------------------------------
-st.sidebar.title("📊 ProfitLens")
-st.sidebar.caption("Dominick's oatmeal & paper towels · store × product × week")
+st.sidebar.markdown(
+    '<div class="pl-brand"><span class="pl-mark" aria-hidden="true">PL</span>'
+    '<div><strong>ProfitLens</strong><small>Retail analysis</small></div></div>',
+    unsafe_allow_html=True,
+)
+st.sidebar.caption("Dominick’s · Oatmeal & paper towels")
 
 if DATA_PATH.exists():
     source = DATA_PATH
@@ -150,6 +214,12 @@ st.sidebar.caption("Sales and gross profit are estimates derived from published 
                    "margins. Source: Kilts Center for Marketing, Chicago Booth.")
 st.sidebar.caption("Academic research use only. Run locally; do not publish or distribute restricted data.")
 
+st.markdown(
+    f'<div class="pl-context"><span>Dominick’s retail analysis</span>'
+    f'<span>{first_date:%d %b %Y} – {last_date:%d %b %Y} &nbsp; | &nbsp; {len(df):,} records</span></div>',
+    unsafe_allow_html=True,
+)
+
 if df.empty:
     st.title(page)
     st.warning("No records match the current filters. Widen the week range or select more options.")
@@ -176,9 +246,26 @@ def kpi_row(frame: pd.DataFrame):
                 help="Share of store–product–week records with negative gross profit.")
 
 
-def show(fig, height=420):
-    fig.update_layout(height=height, margin=dict(l=10, r=10, t=50, b=10))
-    st.plotly_chart(fig, width="stretch")
+def show(fig, height=400):
+    # The chart title, plot, axes and legend share the same restrained type and grid.
+    # Explicit update avoids Streamlit's default rainbow palette.
+    fig.update_layout(
+        height=height, paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
+        font=dict(family="Arial, sans-serif", size=12, color=INK),
+        title=dict(x=0.045, xanchor="left", y=0.96,
+                   font=dict(family="Arial, sans-serif", size=15, color=INK)),
+        margin=dict(l=47, r=28, t=76, b=48), hoverlabel=dict(bgcolor="#263e36", font_color="#ffffff"),
+        legend=dict(font=dict(size=11), bgcolor="rgba(255,255,255,0)", title_font_size=11),
+        colorway=[BLUE, "#a16b38", "#698b86", RED, "#8c9b95"],
+        bargap=.27,
+    )
+    fig.update_xaxes(showline=True, linecolor=RULE, linewidth=1, gridcolor="#edf0ea",
+                     zerolinecolor="#9ca79e", tickfont=dict(size=11,color=MUTED), automargin=True,
+                     title_font=dict(size=11,color=MUTED))
+    fig.update_yaxes(showline=False, gridcolor="#edf0ea", zerolinecolor="#9ca79e",
+                     tickfont=dict(size=11,color=MUTED), automargin=True,
+                     title_font=dict(size=11,color=MUTED))
+    st.plotly_chart(fig, width="stretch", theme=None, config={"displaylogo": False, "scrollZoom": False})
 
 
 # ---------------------------------------------------------------------------
@@ -186,47 +273,51 @@ def show(fig, height=420):
 # ---------------------------------------------------------------------------
 if page == "Overview":
     st.title("Business performance overview")
-    st.caption("Which category drives profit, and how are sales and gross profit moving week to week?")
+    st.caption("Historical sales and estimated gross profitability, in USD.")
     kpi_row(df)
     coverage = df.groupby("category", observed=True)["week"].nunique()
     st.caption("Observed weeks: " + " | ".join(f"{name}: {count}" for name, count in coverage.items()))
     if len(sel_cat) > 1 and not match_weeks:
-        st.info("Category coverage differs. Enable Match weeks across selected categories for like-for-like comparisons.")
+        st.caption("Category coverage differs; use the matched-weeks filter for a like-for-like comparison.")
     st.caption("Oatmeal is the publisher's category label; it includes other hot cereals and a small number of unrelated items.")
 
-    left, right = st.columns(2)
+    left, right = st.columns([3, 2], gap="small")
     with left:
-        g = summarise(df, "category")
-        fig = px.bar(g, x="category", y="gross_profit", color="category",
+        w = summarise(df, "week")
+        fig = go.Figure()
+        fig.add_bar(x=w["week"], y=w["sales"], name="Sales", marker_color="#c6d0c9", opacity=1)
+        fig.add_scatter(x=w["week"], y=w["gross_profit"], name="Gross profit", mode="lines",
+                        line=dict(color=BLUE, width=1.8), yaxis="y2")
+        fig.update_layout(title="Weekly sales and gross profit",
+                          xaxis_title="Reporting week",
+                          yaxis=dict(title="Sales (USD)", tickprefix="$"),
+                          yaxis2=dict(title="Gross profit (USD)", overlaying="y", side="right",
+                                      showgrid=False, tickprefix="$", tickfont=dict(color=BLUE)),
+                          legend=dict(orientation="h", y=1.04, x=0, xanchor="left"))
+        show(fig, 375)
+    with right:
+        g = summarise(df, "category").sort_values("gross_profit")
+        fig = px.bar(g, y="category", x="gross_profit", color="category", orientation="h",
                      color_discrete_map=CATEGORY_COLORS,
                      text=g["margin"].map("margin {:.1%}".format),
                      hover_data={"sales": ":$,.0f", "gross_profit": ":$,.0f", "margin": ":.2%", "category": False},
-                     labels={"category": "Category", "gross_profit": "Estimated gross profit (USD)",
+                     labels={"category": "", "gross_profit": "Estimated gross profit (USD)",
                              "sales": "Sales", "margin": "Margin"},
-                     title="Gross profit and margin by category")
+                     title="Gross profit by category")
+        fig.update_traces(textposition="inside", insidetextanchor="middle", textfont_color="#ffffff")
+        fig.update_xaxes(tickprefix="$")
         fig.update_layout(showlegend=False)
-        show(fig)
-    with right:
-        w = summarise(df, "week")
-        fig = go.Figure()
-        fig.add_bar(x=w["week"], y=w["sales"], name="Sales", marker_color=GREY, opacity=0.55)
-        fig.add_scatter(x=w["week"], y=w["gross_profit"], name="Gross profit", mode="lines",
-                        line=dict(color=BLUE, width=1.6), yaxis="y2")
-        fig.update_layout(title="Weekly sales and gross profit",
-                          xaxis_title="Reporting week",
-                          yaxis=dict(title="Sales (USD)"),
-                          yaxis2=dict(title="Gross profit (USD)", overlaying="y", side="right", showgrid=False),
-                          legend=dict(orientation="h", y=1.08, x=1, xanchor="right"))
-        show(fig)
+        show(fig, 375)
 
     g = summarise(df, ["category", "promotion"])
     if g["sales"].gt(0).any():
         fig = px.sunburst(g[g["sales"] > 0], path=["category", "promotion"], values="sales", color="margin",
                           color_continuous_scale=DIVERGING, color_continuous_midpoint=0,
                           hover_data={"gross_profit": ":$,.0f", "margin": ":.2%"},
-                          title="Where sales come from (size = sales, colour = gross margin)")
+                          title="Sales composition by category and promotion")
         fig.update_coloraxes(colorbar_title="Margin", colorbar_tickformat=".1%")
         show(fig, 440)
+        st.caption("Segment area = sales; colour = gross margin.")
     else:
         st.info("No positive sales in the current selection; sales share is undefined.")
 
@@ -257,7 +348,7 @@ elif page == "Products":
                      title=f"Top {n} products by gross profit")
         fig.update_yaxes(categoryorder="array",categoryarray=top["short"].tolist())
         fig.update_xaxes(tickangle=0,tickformat="$,.0f")
-        show(fig, 420)
+        show(fig, max(360, 29*n + 130))
     with right:
         bottom = prod.nsmallest(n, "gross_profit").sort_values("gross_profit", ascending=False)
         bottom["result"] = bottom["gross_profit"].apply(lambda v: "Loss" if v < 0 else "Lowest profit")
@@ -266,9 +357,9 @@ elif page == "Products":
                      labels={"gross_profit": "Estimated gross profit (USD)", "short": "", "result": ""},
                      title=f"Bottom {n} products by gross profit")
         fig.update_yaxes(categoryorder="array",categoryarray=bottom["short"].tolist())
-        fig.add_vline(x=0, line_width=1, line_color="#334155")
+        fig.add_vline(x=0, line_width=1, line_color="#84948a")
         fig.update_xaxes(tickangle=0,tickformat="$,.0f")
-        show(fig, 420)
+        show(fig, max(360, 29*n + 130))
 
     fig = px.scatter(prod[prod["sales"] > 0], x="sales", y="margin", size="records", color="category",
                      color_discrete_map=CATEGORY_COLORS, size_max=28, opacity=0.65,
@@ -278,7 +369,7 @@ elif page == "Products":
                              "category": "Category", "records": "Records"},
                      log_x=True, title="Product sales vs gross margin (bubble size = number of records)")
     fig.update_yaxes(tickformat=".1%")
-    fig.add_hline(y=0, line_width=1, line_color="#334155")
+    fig.add_hline(y=0, line_width=1, line_color="#84948a")
     show(fig, 460)
 
     loss = prod[prod["gross_profit"] < 0]
@@ -312,7 +403,7 @@ elif page == "Weekly trends":
                   title=f"Weekly {label.lower()} by category"
                         + (f" ({smooth}-week rolling average)" if smooth > 1 else ""))
     if measure == "gross_profit":
-        fig.add_hline(y=0, line_width=1, line_color="#334155")
+        fig.add_hline(y=0, line_width=1, line_color="#84948a")
     show(fig, 440)
 
     wk = summarise(df, ["week", "category"])
@@ -346,14 +437,15 @@ elif page == "Promotions":
                      labels={"promotion": "Promotion code", "margin": "Sales-weighted gross margin",
                              "category": "Category"},
                      title="Gross margin by promotion code")
+        fig.update_traces(textposition="outside", textfont_size=10, textangle=0, cliponaxis=False)
         fig.update_yaxes(tickformat=".1%")
         show(fig)
     with right:
         g["share"] = g["sales"] / g.groupby("category", observed=True)["sales"].transform("sum")
         fig = px.bar(g, x="category", y="share", color="promotion",
                      category_orders={"promotion": PROMO_ORDER},
-                     color_discrete_map={"No code": "#cbd5e1", "Bonus buy": "#a78bfa", "Coupon": "#f59e0b",
-                                         "Price reduction": RED, "Unknown code": "#94a3b8"},
+                     color_discrete_map={"No code": "#c6d0c9", "Bonus buy": "#326b5c", "Coupon": "#a16b38",
+                                         "Price reduction": "#b04e42", "Unknown code": "#687879"},
                      hover_data={"sales": ":$,.0f", "share": ":.1%"},
                      labels={"category": "Category", "share": "Share of category sales",
                              "promotion": "Promotion code"},
@@ -385,10 +477,10 @@ elif page == "Stores":
     left, right = st.columns([3, 2])
     with left:
         fig = px.scatter(s, x="sales", y="margin", size="units", size_max=22, color="margin",
-                         color_continuous_scale=DIVERGING, color_continuous_midpoint=float(s["margin"].median()),
+                         color_continuous_scale=COMPARISON_SCALE, color_continuous_midpoint=float(s["margin"].median()),
                          hover_data={"store": True, "sales": ":$,.0f", "gross_profit": ":$,.0f", "margin": ":.2%", "observed_weeks": True},
                          labels={"sales": "Estimated sales (USD)", "margin": "Gross margin", "units": "Units"},
-                         title="Store sales vs gross margin (colour centred on the median store)")
+                         title="Store sales vs gross margin (colour relative to median margin)")
         fig.update_yaxes(tickformat=".1%")
         fig.update_coloraxes(showscale=False)
         show(fig, 460)
@@ -404,7 +496,7 @@ elif page == "Stores":
         ends["store_label"] = "Store " + ends["store"].astype(str)
         ends = ends.sort_values("margin")
         fig = px.bar(ends, x="margin", y="store_label", color="group", orientation="h",
-                     color_discrete_map={"Highest margin": BLUE, "Lowest margin": RED},
+                     color_discrete_map={"Highest margin": BLUE, "Lowest margin": "#a16b38"},
                      hover_data={"sales": ":$,.0f", "gross_profit": ":$,.0f", "store_label": False},
                      labels={"margin": "Gross margin", "store_label": "", "group": ""},
                      title="Highest and lowest store margins")
@@ -415,7 +507,7 @@ elif page == "Stores":
     pivot = sc.pivot(index="store", columns="category", values="margin")
     pivot = pivot.reindex(s.sort_values("margin", ascending=False)["store"])
     pivot.index = "Store " + pivot.index.astype(str)
-    fig = px.imshow(pivot.T, aspect="auto", color_continuous_scale="Blues",
+    fig = px.imshow(pivot.T, aspect="auto", color_continuous_scale=["#eef2e9", "#a8c4b4", "#326b5c"],
                     labels=dict(x="Store (sorted by overall margin, hover for ID)", y="Category", color="Margin"),
                     title="Gross margin by store and category")
     fig.update_coloraxes(colorbar_tickformat=".1%")

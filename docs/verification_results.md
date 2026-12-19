@@ -51,3 +51,10 @@ Browser: Microsoft Edge (isolated headless, 1366x900).
 
 ## Human review not yet performed
 The team must complete their own interpretation and usability feedback. Do not treat automated page rendering as proof of human satisfaction.
+
+## Visual redesign re-verification (19 December 2026)
+
+The original layout was refreshed using familiar enterprise BI principles: a restrained warm neutral palette, fixed visual hierarchy, consistent category colours, direct margin labels and a larger weekly trend chart. The design is original; general guidance: [Carbon Design System dashboard guidance](https://carbon-website-git-data-viz.carbon-design-system.vercel.app/data-visualization/dashboard).
+- Re-ran all 19 real-data functional checks: PASS. Full-data KPI values, all six page chart counts, combined filters and 297 common weeks unchanged.
+- Re-ran Edge browser verification: PASS on all six pages at 1366 x 900; 693 downloaded aggregate rows matched; matched-week filter retained 1,710,566 records. All seven aggregate screenshots were regenerated.
+- No changes to source files, cleaning, metrics or analyses. This is automated technical verification, not newly collected human usability feedback.

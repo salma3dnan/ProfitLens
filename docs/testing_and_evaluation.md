@@ -27,7 +27,7 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 - At least 2 interactive filters: met (week range, category, promotion code, store, matched-week comparison, plus page-level controls: Top-N, minimum records, measure toggle, rolling average)
 - Clear navigation: met (sidebar page menu)
 - Titles, axis labels, units and legends: present on every chart
-- Consistent colour: blue = gross profit, red = loss, grey = sales, orange/teal = oatmeal/paper towels
+- Consistent colour: deep green = gross profit, rust = loss, pale sage = sales, ochre/green = oatmeal/paper towels. Store rankings use ochre/green for lower/higher margin (not necessarily losses).
 
 ## 2. Functional tests
 
@@ -49,7 +49,7 @@ Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Ce
 ## 3. Usability checks (to do manually with the real data)
 
 - [ ] Each chart can be read without explanation: title, units and legend are clear
-- [ ] Losses stand out in red on the product, week and store views
+- [ ] Losses stand out in rust on product charts; zero reference lines and numeric labels distinguish losses from lower positive margins.
 - [ ] Hover tooltips show sales, gross profit, margin and record counts
 - [ ] Product labels (description, size, UPC) are readable
 - [ ] The dashboard works at laptop width (1366 px)
