@@ -2,44 +2,32 @@
 
 Business Profitability and Product Performance Dashboard. CCS3133 Information Visualisation group project (Salma, Shifa, Rim).
 
+Data: Dominick's Finer Foods scanner data (oatmeal and paper towels), Kilts Center for Marketing, University of Chicago Booth School of Business. Academic research use only. See `data/README.md` on the preprocessing branch for download instructions.
+
 ## Run the dashboard
 
 ```bash
 pip install -r requirements.txt
+python preprocessing/prepare_dominicks.py   # creates data/cleaned_data.csv from data/raw/
 streamlit run app.py
 ```
 
-The app reads `data/cleaned_data.csv` (produced by `preprocessing.ipynb`). If that file is not there, the sidebar lets you upload it.
+If `data/cleaned_data.csv` is missing, the app shows these instructions and lets you upload the file instead.
 
-## Column names
+## Columns the dashboard uses
 
-The dashboard expects these columns by default (Superstore-style). If the cleaned dataset uses different names, edit the `COLUMNS` dictionary at the top of `app.py`. Nothing else needs to change.
-
-| Key | Default column | Required |
-|---|---|---|
-| date | Order Date | yes |
-| product | Product Name | yes |
-| category | Category | yes |
-| sales | Sales | yes |
-| profit | Profit | yes |
-| order_id | Order ID | optional |
-| sub_category | Sub-Category | optional |
-| region | Region | optional |
-| segment | Segment | optional |
-| discount | Discount | optional |
-| quantity | Quantity | optional |
-
-Pages that depend on an optional column (Discounts, Regions & segments) are hidden behind a clear message when the column is missing.
+From `data/cleaned_data.csv` (written by `prepare_dominicks.py`): `upc`, `store`, `week`, `move` (units), `product`, `size`, `category`, `promotion`, `sales`, `gross_profit`. If the preprocessing script renames any of these, update `USECOLS` at the top of `app.py`.
 
 ## Repository layout
 
 ```
-app.py                         Streamlit dashboard (Rim)
+app.py                          Streamlit dashboard (Rim)
 requirements.txt
-data/cleaned_data.csv          cleaned dataset (Salma)
-preprocessing.ipynb            data cleaning (Salma)
-eda.ipynb                      exploratory analysis (Shifa)
-docs/testing_and_evaluation.md dashboard testing, evaluation, tech justification (Rim)
-screenshots/                   dashboard screenshots
-tests/make_test_data.py        synthetic data for testing the app only - not the project dataset
+preprocessing/                  data cleaning (Salma)
+analysis/                       EDA notebook, charts and findings (Shifa)
+documentation/                  data dictionary and data quality log
+docs/testing_and_evaluation.md  dashboard testing, evaluation, tech justification (Rim)
+screenshots/                    dashboard screenshots
+tests/make_test_data.py         synthetic data for testing the app only - not the project dataset
+data/                           raw and cleaned data (not committed)
 ```

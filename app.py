@@ -2,11 +2,13 @@
 ProfitLens - Business Profitability and Product Performance Dashboard
 CCS3133 Information Visualisation | Dashboard & evaluation workstream (Rim)
 
-Run:  streamlit run app.py
+Data: Dominick's Finer Foods scanner data (oatmeal and paper towels), Kilts Center
+for Marketing, University of Chicago Booth School of Business. One record is one
+product (UPC) at one store in one reporting week.
 
-The app reads the cleaned dataset produced in preprocessing.ipynb
-(data/cleaned_data.csv). If Salma's column names differ from the defaults,
-change only the COLUMNS dictionary below - the rest of the app uses these keys.
+Run:
+    python preprocessing/prepare_dominicks.py   # writes data/cleaned_data.csv
+    streamlit run app.py
 """
 
 from pathlib import Path
@@ -21,29 +23,18 @@ import streamlit as st
 # ---------------------------------------------------------------------------
 DATA_PATH = Path(__file__).parent / "data" / "cleaned_data.csv"
 
-# Internal key -> column name in cleaned_data.csv.
-# Required: date, product, category, sales, profit.
-# Optional (set to None if the dataset does not have it): the rest.
-COLUMNS = {
-    "date": "Order Date",
-    "order_id": "Order ID",
-    "product": "Product Name",
-    "category": "Category",
-    "sub_category": "Sub-Category",
-    "region": "Region",
-    "segment": "Segment",
-    "sales": "Sales",
-    "profit": "Profit",
-    "discount": "Discount",
-    "quantity": "Quantity",
-}
-REQUIRED = ["date", "product", "category", "sales", "profit"]
+# Columns written by preprocessing/prepare_dominicks.py that the dashboard uses.
+USECOLS = ["upc", "store", "week", "move", "product", "size", "category",
+           "promotion", "sales", "gross_profit"]
+DTYPES = {"upc": "string", "store": "int32", "week": "int32", "move": "int32",
+          "product": "string", "size": "string", "category": "category",
+          "promotion": "category", "sales": "float64", "gross_profit": "float64"}
 
-# Colour rules: profit is diverging (loss = red, gain = blue), everything else neutral.
-COLOR_PROFIT = "#2563eb"
-COLOR_LOSS = "#dc2626"
-COLOR_SALES = "#64748b"
-PROFIT_SCALE = [[0, COLOR_LOSS], [0.5, "#f1f5f9"], [1, COLOR_PROFIT]]
+# Colour rules used on every chart: blue = gross profit, red = loss, grey = sales.
+BLUE, RED, GREY = "#2563eb", "#dc2626", "#64748b"
+CATEGORY_COLORS = {"Oatmeal": "#d97706", "Paper towels": "#0891b2"}
+DIVERGING = [[0, RED], [0.5, "#f1f5f9"], [1, BLUE]]
+PROMO_ORDER = ["No code", "Bonus buy", "Coupon", "Price reduction", "Unknown code"]
 
 st.set_page_config(page_title="ProfitLens", page_icon="📊", layout="wide")
 
@@ -51,48 +42,41 @@ st.set_page_config(page_title="ProfitLens", page_icon="📊", layout="wide")
 # ---------------------------------------------------------------------------
 # 2. Data loading
 # ---------------------------------------------------------------------------
-@st.cache_data
-def load_data(source) -> pd.DataFrame:
-    raw = pd.read_csv(source, encoding_errors="replace")
-
-    # Keep only the configured columns that exist, renamed to internal keys.
-    available = {k: v for k, v in COLUMNS.items() if v and v in raw.columns}
-    missing = [k for k in REQUIRED if k not in available]
+@st.cache_data(show_spinner="Loading cleaned Dominick's data…")
+def load_data(source, version=None) -> pd.DataFrame:
+    """`version` (file modification time) makes the cache reload when the CSV is regenerated."""
+    header = pd.read_csv(source, nrows=0).columns
+    missing = [c for c in USECOLS if c not in header]
     if missing:
-        raise ValueError(
-            "cleaned_data.csv is missing required columns: "
-            + ", ".join(f"'{COLUMNS[k]}' ({k})" for k in missing)
-            + ". Update the COLUMNS dictionary at the top of app.py."
-        )
-    df = raw[list(available.values())].rename(columns={v: k for k, v in available.items()})
-
-    df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=False)
-    for col in ["sales", "profit", "discount", "quantity"]:
-        if col in df:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-    df = df.dropna(subset=["date", "sales", "profit"])
-
-    # Discounts stored as 0-100 are converted to 0-1.
-    if "discount" in df and df["discount"].max() > 1:
-        df["discount"] = df["discount"] / 100
-
-    df["month"] = df["date"].dt.to_period("M").dt.to_timestamp()
+        raise ValueError("cleaned_data.csv is missing columns: " + ", ".join(missing)
+                         + ". Re-run preprocessing/prepare_dominicks.py.")
+    if hasattr(source, "seek"):
+        source.seek(0)
+    df = pd.read_csv(source, usecols=USECOLS, dtype=DTYPES)
+    size = df["size"].fillna("").str.strip()
+    df["product_label"] = (df["product"].fillna("UPC " + df["upc"])
+                           + size.where(size.eq(""), " (" + size + ")")
+                           + " · " + df["upc"])
     return df
 
 
-def has(df: pd.DataFrame, key: str) -> bool:
-    return key in df.columns
-
-
 def margin(profit: float, sales: float) -> float:
-    return profit / sales if sales else 0.0
+    return profit / sales if sales else float("nan")
+
+
+def summarise(frame: pd.DataFrame, keys) -> pd.DataFrame:
+    g = frame.groupby(keys, observed=True).agg(
+        sales=("sales", "sum"), gross_profit=("gross_profit", "sum"),
+        units=("move", "sum"), records=("sales", "size")).reset_index()
+    g["margin"] = g["gross_profit"] / g["sales"].where(g["sales"] > 0)
+    return g
 
 
 # ---------------------------------------------------------------------------
-# 3. Sidebar: data source, navigation and filters
+# 3. Sidebar: data, navigation, filters
 # ---------------------------------------------------------------------------
 st.sidebar.title("📊 ProfitLens")
-st.sidebar.caption("Business profitability & product performance")
+st.sidebar.caption("Dominick's oatmeal & paper towels · store × product × week")
 
 if DATA_PATH.exists():
     source = DATA_PATH
@@ -101,45 +85,35 @@ else:
     source = st.sidebar.file_uploader("Upload cleaned_data.csv", type="csv")
     if source is None:
         st.title("ProfitLens")
-        st.info("Add the cleaned dataset to `data/cleaned_data.csv` or upload it in the sidebar.")
+        st.info("Run `python preprocessing/prepare_dominicks.py` to create `data/cleaned_data.csv`, "
+                "or upload the file in the sidebar.")
         st.stop()
 
 try:
-    data = load_data(source)
+    data = load_data(source, DATA_PATH.stat().st_mtime if source == DATA_PATH else None)
 except ValueError as err:
     st.error(str(err))
     st.stop()
 
-page = st.sidebar.radio(
-    "Navigate",
-    ["Overview", "Products", "Sales trends", "Discounts", "Regions & segments", "Data"],
-)
+page = st.sidebar.radio("Navigate", ["Overview", "Products", "Weekly trends",
+                                     "Promotions", "Stores", "Data"])
 
 st.sidebar.divider()
 st.sidebar.subheader("Filters")
 
-min_d, max_d = data["date"].min().date(), data["date"].max().date()
-date_range = st.sidebar.date_input("Date range", (min_d, max_d), min_value=min_d, max_value=max_d, key="f_date")
-if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
-    start, end = date_range
-else:  # user has picked only the first date so far
-    start, end = min_d, max_d
+wmin, wmax = int(data["week"].min()), int(data["week"].max())
+weeks = st.sidebar.slider("Reporting weeks", wmin, wmax, (wmin, wmax), key="f_week")
 
-def multiselect(label: str, key: str):
-    if not has(data, key):
-        return None
-    options = sorted(data[key].dropna().unique())
-    return st.sidebar.multiselect(label, options, default=options, key=f"f_{key}")
+def pick(label, column, help_text=None):
+    present = set(data[column].unique())
+    options = [o for o in PROMO_ORDER if o in present] if column == "promotion" else sorted(present)
+    return st.sidebar.multiselect(label, options, default=options, key=f"f_{column}", help=help_text)
 
-sel_category = multiselect("Category", "category")
-sel_region = multiselect("Region", "region")
-sel_segment = multiselect("Customer segment", "segment")
-
-if has(data, "discount"):
-    max_disc = float(data["discount"].max())
-    sel_discount = st.sidebar.slider("Discount range", 0.0, max(max_disc, 0.01), (0.0, max(max_disc, 0.01)), 0.05, format="%.2f", key="f_discount")
-else:
-    sel_discount = None
+sel_cat = pick("Category", "category")
+sel_promo = pick("Promotion code", "promotion",
+                 "Source promotion field. A blank code can still include a promotion (see source manual).")
+all_stores = sorted(data["store"].unique())
+sel_store = st.sidebar.multiselect("Stores (leave empty = all stores)", all_stores, key="f_store")
 
 def reset_filters():
     for k in [k for k in st.session_state if k.startswith("f_")]:
@@ -147,20 +121,19 @@ def reset_filters():
 
 st.sidebar.button("Reset filters", on_click=reset_filters)
 
-# Apply filters
-mask = data["date"].dt.date.between(start, end)
-for key, selected in [("category", sel_category), ("region", sel_region), ("segment", sel_segment)]:
-    if selected is not None:
-        mask &= data[key].isin(selected)
-if sel_discount is not None:
-    mask &= data["discount"].between(*sel_discount)
+mask = (data["week"].between(*weeks) & data["category"].isin(sel_cat)
+        & data["promotion"].isin(sel_promo))
+if sel_store:
+    mask &= data["store"].isin(sel_store)
 df = data[mask]
 
 st.sidebar.caption(f"Showing {len(df):,} of {len(data):,} records")
+st.sidebar.caption("Sales and gross profit are estimates derived from published prices and "
+                   "margins. Source: Kilts Center for Marketing, Chicago Booth.")
 
 if df.empty:
     st.title(page)
-    st.warning("No records match the current filters. Widen the date range or select more options.")
+    st.warning("No records match the current filters. Widen the week range or select more options.")
     st.stop()
 
 
@@ -168,46 +141,19 @@ if df.empty:
 # 4. Shared components
 # ---------------------------------------------------------------------------
 def kpi_row(frame: pd.DataFrame):
-    sales, profit = frame["sales"].sum(), frame["profit"].sum()
-    cols = st.columns(5)
-    cols[0].metric("Total sales", f"${sales:,.0f}")
-    cols[1].metric("Total profit", f"${profit:,.0f}")
-    cols[2].metric("Profit margin", f"{margin(profit, sales):.1%}")
-    if has(frame, "order_id"):
-        cols[3].metric("Orders", f"{frame['order_id'].nunique():,}")
-    else:
-        cols[3].metric("Transactions", f"{len(frame):,}")
-    if has(frame, "discount"):
-        cols[4].metric("Avg discount", f"{frame['discount'].mean():.1%}")
-    else:
-        loss_share = (frame["profit"] < 0).mean()
-        cols[4].metric("Loss-making records", f"{loss_share:.1%}")
+    sales, gp = frame["sales"].sum(), frame["gross_profit"].sum()
+    c = st.columns(5)
+    c[0].metric("Estimated sales", f"${sales:,.0f}")
+    c[1].metric("Estimated gross profit", f"${gp:,.0f}")
+    c[2].metric("Gross margin", f"{margin(gp, sales):.2%}")
+    c[3].metric("Units sold", f"{frame['move'].sum():,.0f}")
+    c[4].metric("Loss-making records", f"{(frame['gross_profit'] < 0).mean():.2%}",
+                help="Share of store–product–week records with negative gross profit.")
 
 
-def group_summary(frame: pd.DataFrame, key: str) -> pd.DataFrame:
-    g = frame.groupby(key, as_index=False).agg(sales=("sales", "sum"), profit=("profit", "sum"))
-    g["margin"] = g["profit"] / g["sales"]
-    return g
-
-
-def profit_bar(frame: pd.DataFrame, key: str, title: str, label: str):
-    g = group_summary(frame, key).sort_values("profit")
-    g["result"] = g["profit"].apply(lambda p: "Loss" if p < 0 else "Profit")
-    fig = px.bar(
-        g, x="profit", y=key, orientation="h", color="result",
-        color_discrete_map={"Profit": COLOR_PROFIT, "Loss": COLOR_LOSS},
-        hover_data={"sales": ":$,.0f", "margin": ":.1%", "profit": ":$,.0f", "result": False},
-        labels={"profit": "Profit (USD)", key: label, "sales": "Sales", "margin": "Margin"},
-        title=title,
-    )
-    fig.add_vline(x=0, line_width=1, line_color="#334155")
-    fig.update_layout(legend_title_text="", yaxis_title=None)
-    return fig
-
-
-def finish(fig, height=420):
-    fig.update_layout(height=height, margin=dict(l=10, r=10, t=50, b=10), hovermode="closest")
-    return fig
+def show(fig, height=420):
+    fig.update_layout(height=height, margin=dict(l=10, r=10, t=50, b=10))
+    st.plotly_chart(fig, width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -215,189 +161,224 @@ def finish(fig, height=420):
 # ---------------------------------------------------------------------------
 if page == "Overview":
     st.title("Business performance overview")
-    st.caption("Which areas drive profit, which lose money, and how is performance moving over time?")
+    st.caption("Which category drives profit, and how are sales and gross profit moving week to week?")
     kpi_row(df)
 
     left, right = st.columns(2)
     with left:
-        st.plotly_chart(finish(profit_bar(df, "category", "Profit by category", "Category")), width="stretch")
+        g = summarise(df, "category")
+        fig = px.bar(g, x="category", y="gross_profit", color="category",
+                     color_discrete_map=CATEGORY_COLORS,
+                     text=g["margin"].map("margin {:.1%}".format),
+                     hover_data={"sales": ":$,.0f", "gross_profit": ":$,.0f", "margin": ":.2%", "category": False},
+                     labels={"category": "Category", "gross_profit": "Estimated gross profit (USD)",
+                             "sales": "Sales", "margin": "Margin"},
+                     title="Gross profit and margin by category")
+        fig.update_layout(showlegend=False)
+        show(fig)
     with right:
-        m = df.groupby("month", as_index=False)[["sales", "profit"]].sum()
+        w = summarise(df, "week")
         fig = go.Figure()
-        fig.add_bar(x=m["month"], y=m["sales"], name="Sales", marker_color=COLOR_SALES, opacity=0.6)
-        fig.add_scatter(x=m["month"], y=m["profit"], name="Profit", mode="lines+markers",
-                        line=dict(color=COLOR_PROFIT, width=2), yaxis="y2")
-        fig.update_layout(
-            title="Monthly sales and profit",
-            yaxis=dict(title="Sales (USD)"),
-            yaxis2=dict(title="Profit (USD)", overlaying="y", side="right", showgrid=False),
-            legend=dict(orientation="h", y=1.08, x=1, xanchor="right"),
-        )
-        st.plotly_chart(finish(fig), width="stretch")
+        fig.add_bar(x=w["week"], y=w["sales"], name="Sales", marker_color=GREY, opacity=0.55)
+        fig.add_scatter(x=w["week"], y=w["gross_profit"], name="Gross profit", mode="lines",
+                        line=dict(color=BLUE, width=1.6), yaxis="y2")
+        fig.update_layout(title="Weekly sales and gross profit",
+                          xaxis_title="Reporting week",
+                          yaxis=dict(title="Sales (USD)"),
+                          yaxis2=dict(title="Gross profit (USD)", overlaying="y", side="right", showgrid=False),
+                          legend=dict(orientation="h", y=1.08, x=1, xanchor="right"))
+        show(fig)
 
-    if has(df, "sub_category"):
-        g = group_summary(df, ["category", "sub_category"])
-        g = g[g["sales"] > 0]
-        lim = max(abs(g["margin"].min()), abs(g["margin"].max()))
-        fig = px.treemap(
-            g, path=["category", "sub_category"], values="sales", color="margin",
-            color_continuous_scale=PROFIT_SCALE, range_color=(-lim, lim),
-            hover_data={"profit": ":$,.0f", "margin": ":.1%"},
-            title="Sales size and profit margin by sub-category (size = sales, colour = margin)",
-        )
-        fig.update_coloraxes(colorbar_title="Margin", colorbar_tickformat=".0%")
-        st.plotly_chart(finish(fig, 460), width="stretch")
+    g = summarise(df, ["category", "promotion"])
+    fig = px.sunburst(g[g["sales"] > 0], path=["category", "promotion"], values="sales", color="margin",
+                      color_continuous_scale=DIVERGING, color_continuous_midpoint=0,
+                      hover_data={"gross_profit": ":$,.0f", "margin": ":.2%"},
+                      title="Where sales come from (size = sales, colour = gross margin)")
+    fig.update_coloraxes(colorbar_title="Margin", colorbar_tickformat=".1%")
+    show(fig, 440)
 
 
 elif page == "Products":
     st.title("Product performance")
-    st.caption("Which products generate the most profit, and which generate losses?")
+    st.caption("Which products generate the most gross profit, and which make losses?")
     kpi_row(df)
 
-    n = st.slider("Number of products to show", 5, 20, 10)
-    prod = group_summary(df, "product")
-    prod["short"] = prod["product"].str.slice(0, 45)
+    a, b = st.columns(2)
+    n = a.slider("Products to show", 5, 25, 10)
+    min_obs = b.slider("Minimum records per product", 1, 200, 20,
+                       help="Hides products with very few store-week records, whose ranking is unreliable.")
+    prod = summarise(df, ["product_label", "category"])
+    prod = prod[prod["records"] >= min_obs]
+    if prod.empty:
+        st.warning("No product has that many records under the current filters. Lower the minimum.")
+        st.stop()
+    prod["short"] = prod["product_label"].str.slice(0, 50)
+    hover = {"product_label": True, "sales": ":$,.0f", "margin": ":.2%", "records": ":,", "short": False}
 
     left, right = st.columns(2)
     with left:
-        top = prod.nlargest(n, "profit").sort_values("profit")
-        fig = px.bar(top, x="profit", y="short", orientation="h", color_discrete_sequence=[COLOR_PROFIT],
-                     hover_data={"product": True, "sales": ":$,.0f", "margin": ":.1%", "short": False},
-                     labels={"profit": "Profit (USD)", "short": ""}, title=f"Top {n} most profitable products")
-        st.plotly_chart(finish(fig, 460), width="stretch")
+        top = prod.nlargest(n, "gross_profit").sort_values("gross_profit")
+        fig = px.bar(top, x="gross_profit", y="short", color="category", orientation="h",
+                     color_discrete_map=CATEGORY_COLORS, hover_data=hover,
+                     labels={"gross_profit": "Estimated gross profit (USD)", "short": "", "category": "Category"},
+                     title=f"Top {n} products by gross profit")
+        show(fig, 480)
     with right:
-        bottom = prod.nsmallest(n, "profit").sort_values("profit", ascending=False)
-        fig = px.bar(bottom, x="profit", y="short", orientation="h", color_discrete_sequence=[COLOR_LOSS],
-                     hover_data={"product": True, "sales": ":$,.0f", "margin": ":.1%", "short": False},
-                     labels={"profit": "Profit (USD)", "short": ""}, title=f"Bottom {n} products (largest losses)")
-        st.plotly_chart(finish(fig, 460), width="stretch")
+        bottom = prod.nsmallest(n, "gross_profit").sort_values("gross_profit", ascending=False)
+        bottom["result"] = bottom["gross_profit"].apply(lambda v: "Loss" if v < 0 else "Lowest profit")
+        fig = px.bar(bottom, x="gross_profit", y="short", orientation="h", color="result",
+                     color_discrete_map={"Loss": RED, "Lowest profit": GREY}, hover_data=hover,
+                     labels={"gross_profit": "Estimated gross profit (USD)", "short": "", "result": ""},
+                     title=f"Bottom {n} products by gross profit")
+        fig.add_vline(x=0, line_width=1, line_color="#334155")
+        show(fig, 480)
 
-    if has(df, "sub_category"):
-        st.plotly_chart(finish(profit_bar(df, "sub_category", "Profit by sub-category", "Sub-category"), 520),
-                        width="stretch")
+    fig = px.scatter(prod[prod["sales"] > 0], x="sales", y="margin", size="records", color="category",
+                     color_discrete_map=CATEGORY_COLORS, size_max=28, opacity=0.65,
+                     hover_data={"product_label": True, "gross_profit": ":$,.0f", "sales": ":$,.0f",
+                                 "margin": ":.2%", "records": ":,"},
+                     labels={"sales": "Estimated sales (USD, log scale)", "margin": "Gross margin",
+                             "category": "Category", "records": "Records"},
+                     log_x=True, title="Product sales vs gross margin (bubble size = number of records)")
+    fig.update_yaxes(tickformat=".1%")
+    fig.add_hline(y=0, line_width=1, line_color="#334155")
+    show(fig, 460)
 
-    loss = prod[prod["profit"] < 0]
-    st.info(f"{len(loss):,} of {len(prod):,} products ({len(loss)/len(prod):.0%}) made a loss in the selected period, "
-            f"totalling ${loss['profit'].sum():,.0f}.")
+    loss = prod[prod["gross_profit"] < 0]
+    st.info(f"{len(loss):,} of {len(prod):,} products shown ({len(loss)/len(prod):.0%}) made a gross loss "
+            f"under the current filters, totalling ${loss['gross_profit'].sum():,.0f}.")
 
 
-elif page == "Sales trends":
-    st.title("Sales and profit over time")
-    st.caption("How do sales and profit change over time, and does this differ by category?")
+elif page == "Weekly trends":
+    st.title("Sales and gross profit over time")
+    st.caption("How do sales and gross profit change across reporting weeks?")
     kpi_row(df)
 
-    measure = st.radio("Measure", ["sales", "profit"], horizontal=True, format_func=str.title)
-    split = st.checkbox("Split by category", value=True)
+    a, b = st.columns(2)
+    measure = a.radio("Measure", ["sales", "gross_profit"], horizontal=True,
+                      format_func=lambda m: "Sales" if m == "sales" else "Gross profit")
+    smooth = b.slider("Rolling average (weeks)", 1, 13, 4,
+                      help="Smooths week-to-week noise. 1 = raw weekly values.")
+    label = "Sales" if measure == "sales" else "Gross profit"
 
-    if split:
-        m = df.groupby(["month", "category"], as_index=False)[measure].sum()
-        fig = px.line(m, x="month", y=measure, color="category", markers=True,
-                      labels={"month": "Month", measure: f"{measure.title()} (USD)", "category": "Category"},
-                      title=f"Monthly {measure} by category")
+    w = summarise(df, ["week", "category"]).sort_values("week")
+    w["value"] = w.groupby("category", observed=True)[measure].transform(
+        lambda s: s.rolling(smooth, min_periods=1).mean())
+    fig = px.line(w, x="week", y="value", color="category", color_discrete_map=CATEGORY_COLORS,
+                  labels={"week": "Reporting week", "value": f"{label} (USD)", "category": "Category"},
+                  title=f"Weekly {label.lower()} by category"
+                        + (f" ({smooth}-week rolling average)" if smooth > 1 else ""))
+    if measure == "gross_profit":
+        fig.add_hline(y=0, line_width=1, line_color="#334155")
+    show(fig, 440)
+
+    wk = summarise(df, ["week", "category"])
+    flagged = wk[wk["gross_profit"] < 0].sort_values("sales", ascending=False)
+    st.subheader("Weeks where a category made a gross loss")
+    if flagged.empty:
+        st.success("No category made an overall gross loss in any week of the current selection.")
     else:
-        m = df.groupby("month", as_index=False)[measure].sum()
-        fig = px.line(m, x="month", y=measure, markers=True, color_discrete_sequence=[COLOR_PROFIT],
-                      labels={"month": "Month", measure: f"{measure.title()} (USD)"}, title=f"Monthly {measure}")
-    if measure == "profit":
-        fig.add_hline(y=0, line_width=1, line_color="#334155")
-    st.plotly_chart(finish(fig, 440), width="stretch")
-
-    # Seasonality: month-of-year x year heatmap of the chosen measure
-    s = df.assign(year=df["date"].dt.year, mon=df["date"].dt.month)
-    pivot = s.pivot_table(index="year", columns="mon", values=measure, aggfunc="sum").reindex(columns=range(1, 13))
-    pivot.columns = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    fig = px.imshow(pivot, text_auto=".2s", aspect="auto",
-                    color_continuous_scale="Blues" if measure == "sales" else PROFIT_SCALE,
-                    color_continuous_midpoint=None if measure == "sales" else 0,
-                    labels=dict(x="Month", y="Year", color=f"{measure.title()} (USD)"),
-                    title=f"Seasonality: {measure} by month and year")
-    fig.update_yaxes(type="category")
-    st.plotly_chart(finish(fig, 360), width="stretch")
+        st.caption(f"{len(flagged)} category-week(s) made a gross loss. Highest-sales weeks first.")
+        st.dataframe(flagged[["week", "category", "sales", "gross_profit", "margin", "units"]].head(15),
+                     hide_index=True, width="stretch",
+                     column_config={"week": "Week", "category": "Category",
+                                    "sales": st.column_config.NumberColumn("Sales", format="$%.0f"),
+                                    "gross_profit": st.column_config.NumberColumn("Gross profit", format="$%.0f"),
+                                    "margin": st.column_config.NumberColumn("Margin", format="percent"),
+                                    "units": st.column_config.NumberColumn("Units", format="%d")})
 
 
-elif page == "Discounts":
-    st.title("Discount impact on profitability")
-    st.caption("How are discounts associated with profit and margin?")
-    if not has(df, "discount"):
-        st.warning("The dataset has no discount column, so this page is not available.")
-        st.stop()
+elif page == "Promotions":
+    st.title("Promotions and profitability")
+    st.caption("How are reported promotion codes associated with gross margin and sales?")
     kpi_row(df)
 
-    bins = [-0.001, 0, 0.1, 0.2, 0.3, 0.5, 1.0]
-    labels = ["0%", "1–10%", "11–20%", "21–30%", "31–50%", "51%+"]
-    d = df.assign(band=pd.cut(df["discount"], bins=bins, labels=labels))
-    band = d.groupby("band", observed=True).agg(sales=("sales", "sum"), profit=("profit", "sum"),
-                                                records=("sales", "size")).reset_index()
-    band["margin"] = band["profit"] / band["sales"]
-
+    g = summarise(df, ["category", "promotion"])
     left, right = st.columns(2)
     with left:
-        fig = px.bar(band, x="band", y="margin", color="margin", color_continuous_scale=PROFIT_SCALE,
-                     color_continuous_midpoint=0, text=band["margin"].map("{:.1%}".format),
-                     hover_data={"records": ":,", "profit": ":$,.0f", "margin": False},
-                     labels={"band": "Discount band", "margin": "Profit margin"},
-                     title="Profit margin by discount band")
-        fig.update_yaxes(tickformat=".0%")
-        fig.add_hline(y=0, line_width=1, line_color="#334155")
-        fig.update_coloraxes(showscale=False)
-        st.plotly_chart(finish(fig), width="stretch")
+        fig = px.bar(g, x="promotion", y="margin", color="category", barmode="group",
+                     color_discrete_map=CATEGORY_COLORS, category_orders={"promotion": PROMO_ORDER},
+                     text=g["margin"].map("{:.1%}".format),
+                     hover_data={"sales": ":$,.0f", "records": ":,", "margin": ":.2%"},
+                     labels={"promotion": "Promotion code", "margin": "Sales-weighted gross margin",
+                             "category": "Category"},
+                     title="Gross margin by promotion code")
+        fig.update_yaxes(tickformat=".1%")
+        show(fig)
     with right:
-        sample = df.sample(min(len(df), 3000), random_state=1)
-        fig = px.scatter(sample, x="discount", y="profit", color="category", opacity=0.5,
-                         hover_data={"product": True, "sales": ":$,.0f"},
-                         labels={"discount": "Discount", "profit": "Profit per record (USD)", "category": "Category"},
-                         title="Discount vs profit per record")
-        fig.update_xaxes(tickformat=".0%")
-        fig.add_hline(y=0, line_width=1, line_color="#334155")
-        st.plotly_chart(finish(fig), width="stretch")
-        if len(df) > 3000:
-            st.caption("Random sample of 3,000 records shown for readability.")
+        g["share"] = g["sales"] / g.groupby("category", observed=True)["sales"].transform("sum")
+        fig = px.bar(g, x="category", y="share", color="promotion",
+                     category_orders={"promotion": PROMO_ORDER},
+                     color_discrete_map={"No code": "#cbd5e1", "Bonus buy": "#a78bfa", "Coupon": "#f59e0b",
+                                         "Price reduction": RED, "Unknown code": "#94a3b8"},
+                     hover_data={"sales": ":$,.0f", "share": ":.1%"},
+                     labels={"category": "Category", "share": "Share of category sales",
+                             "promotion": "Promotion code"},
+                     title="Share of sales by promotion code")
+        fig.update_yaxes(tickformat=".1%")
+        show(fig)
 
-    corr = df["discount"].corr(df["profit"])
-    st.info(f"Correlation between discount and profit in the selected data: **r = {corr:.2f}**. "
-            "Correlation shows association only, not cause.")
+    st.info("The source files record whether a promotion code was present, not how deep the discount was. "
+            "A blank code can still include a promotion. These comparisons show association only: margins "
+            "also depend on which products, stores and weeks were promoted.")
 
 
-elif page == "Regions & segments":
-    st.title("Regions and customer segments")
-    st.caption("How does performance differ across regions and customer segments?")
-    if not (has(df, "region") or has(df, "segment")):
-        st.warning("The dataset has no region or segment column, so this page is not available.")
-        st.stop()
+elif page == "Stores":
+    st.title("Store performance")
+    st.caption("How does performance differ across stores? (The data identifies stores by ID only.)")
     kpi_row(df)
 
-    left, right = st.columns(2)
-    if has(df, "region"):
-        with left:
-            st.plotly_chart(finish(profit_bar(df, "region", "Profit by region", "Region")), width="stretch")
-    if has(df, "segment"):
-        with right:
-            g = group_summary(df, "segment").melt(id_vars="segment", value_vars=["sales", "profit"],
-                                                  var_name="measure", value_name="value")
-            fig = px.bar(g, x="segment", y="value", color="measure", barmode="group",
-                         color_discrete_map={"sales": COLOR_SALES, "profit": COLOR_PROFIT},
-                         labels={"segment": "Customer segment", "value": "USD", "measure": ""},
-                         title="Sales and profit by customer segment")
-            st.plotly_chart(finish(fig), width="stretch")
+    s = summarise(df, "store")
+    s = s[s["sales"] > 0]
+    left, right = st.columns([3, 2])
+    with left:
+        fig = px.scatter(s, x="sales", y="margin", size="units", size_max=22, color="margin",
+                         color_continuous_scale=DIVERGING, color_continuous_midpoint=float(s["margin"].median()),
+                         hover_data={"store": True, "sales": ":$,.0f", "gross_profit": ":$,.0f", "margin": ":.2%"},
+                         labels={"sales": "Estimated sales (USD)", "margin": "Gross margin", "units": "Units"},
+                         title="Store sales vs gross margin (colour centred on the median store)")
+        fig.update_yaxes(tickformat=".1%")
+        fig.update_coloraxes(showscale=False)
+        show(fig, 460)
+        if len(s) > 2:
+            st.caption(f"{len(s)} stores · correlation between store sales and margin: "
+                       f"r = {s['sales'].corr(s['margin']):.2f}")
+    with right:
+        k = min(10, len(s))
+        ends = pd.concat([s.nlargest(k, "margin").assign(group="Highest margin"),
+                          s.nsmallest(k, "margin").assign(group="Lowest margin")]).drop_duplicates("store")
+        ends["store_label"] = "Store " + ends["store"].astype(str)
+        ends = ends.sort_values("margin")
+        fig = px.bar(ends, x="margin", y="store_label", color="group", orientation="h",
+                     color_discrete_map={"Highest margin": BLUE, "Lowest margin": RED},
+                     hover_data={"sales": ":$,.0f", "gross_profit": ":$,.0f", "store_label": False},
+                     labels={"margin": "Gross margin", "store_label": "", "group": ""},
+                     title=f"Top and bottom {k} stores by margin")
+        fig.update_xaxes(tickformat=".1%")
+        show(fig, 460)
 
-    if has(df, "region"):
-        g = group_summary(df, ["region", "category"])
-        pivot = g.pivot(index="region", columns="category", values="margin")
-        fig = px.imshow(pivot, text_auto=".1%", aspect="auto", color_continuous_scale=PROFIT_SCALE,
-                        color_continuous_midpoint=0,
-                        labels=dict(x="Category", y="Region", color="Margin"),
-                        title="Profit margin by region and category")
-        fig.update_coloraxes(colorbar_tickformat=".0%")
-        st.plotly_chart(finish(fig, 380), width="stretch")
+    sc = summarise(df, ["store", "category"])
+    pivot = sc.pivot(index="store", columns="category", values="margin")
+    pivot = pivot.reindex(s.sort_values("margin", ascending=False)["store"])
+    pivot.index = "Store " + pivot.index.astype(str)
+    fig = px.imshow(pivot.T, aspect="auto", color_continuous_scale="Blues",
+                    labels=dict(x="Store (sorted by overall margin, hover for ID)", y="Category", color="Margin"),
+                    title="Gross margin by store and category")
+    fig.update_coloraxes(colorbar_tickformat=".1%")
+    fig.update_xaxes(showticklabels=False)
+    show(fig, 260)
 
 
 elif page == "Data":
-    st.title("Filtered data")
-    st.caption("The records behind every chart, after the sidebar filters are applied.")
-    show = df.drop(columns=["month"]).rename(columns={k: v for k, v in COLUMNS.items() if v})
-    st.dataframe(show, width="stretch", height=520)
-    st.download_button("Download filtered data (CSV)", show.to_csv(index=False).encode(),
-                       "profitlens_filtered.csv", "text/csv")
+    st.title("Filtered records")
+    st.caption("The store–product–week records behind the charts, after the sidebar filters.")
+    cols = ["week", "store", "category", "upc", "product", "size", "promotion", "move", "sales", "gross_profit"]
+    st.dataframe(df[cols].head(5000), width="stretch", height=480, hide_index=True)
+    if len(df) > 5000:
+        st.caption(f"First 5,000 of {len(df):,} records shown.")
+    weekly = summarise(df, ["week", "category"])
+    st.download_button("Download weekly summary of the filtered data (CSV)",
+                       weekly.to_csv(index=False).encode(), "profitlens_weekly_summary.csv", "text/csv")
 
 st.sidebar.divider()
 st.sidebar.caption("CCS3133 Information Visualisation · ProfitLens")

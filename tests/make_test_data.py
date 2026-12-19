@@ -1,19 +1,31 @@
-"""Generates a SYNTHETIC Superstore-shaped CSV for testing app.py only.
-Not the project dataset - never submit or analyse this file."""
+"""Generates SYNTHETIC data in the format of data/cleaned_data.csv
+(written by preprocessing/prepare_dominicks.py) for testing app.py only.
+Not the project dataset - never analyse or submit this file.
+
+Usage: python tests/make_test_data.py OUTPUT.csv [ROWS]
+"""
 import sys
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
+
 rng = np.random.default_rng(42)
-n = 5000
-cats = {"Furniture": ["Chairs", "Tables", "Bookcases"], "Office Supplies": ["Binders", "Paper", "Storage"],
-        "Technology": ["Phones", "Machines", "Accessories"]}
-rows = []
-for i in range(n):
-    c = rng.choice(list(cats)); sc = rng.choice(cats[c])
-    sales = float(rng.gamma(2, 120)); disc = float(rng.choice([0, 0, 0.1, 0.2, 0.3, 0.5, 0.7]))
-    profit = sales * (0.25 - 0.9 * disc + rng.normal(0, 0.1))
-    rows.append({"Order ID": f"O-{i//2}", "Order Date": pd.Timestamp("2023-01-01") + pd.Timedelta(days=int(rng.integers(0, 1095))),
-                 "Product Name": f"{sc} item {rng.integers(1, 40)}", "Category": c, "Sub-Category": sc,
-                 "Region": rng.choice(["East", "West", "Central", "South"]),
-                 "Segment": rng.choice(["Consumer", "Corporate", "Home Office"]),
-                 "Sales": round(sales, 2), "Profit": round(profit, 2), "Discount": disc, "Quantity": int(rng.integers(1, 10))})
-pd.DataFrame(rows).to_csv(sys.argv[1], index=False)
+n = int(sys.argv[2]) if len(sys.argv) > 2 else 200_000
+cat = rng.choice(["Oatmeal", "Paper towels"], n)
+upc_id = rng.integers(0, 120, n)
+promo = rng.choice(["No code", "Bonus buy", "Coupon", "Price reduction"], n, p=[0.8, 0.08, 0.02, 0.1])
+move = rng.poisson(8, n)
+qty = np.ones(n, dtype=int)
+price = np.round(rng.uniform(0.8, 4.5, n), 2)
+profit_pct = np.round(rng.normal(20, 8, n) - np.where(promo == "Price reduction", 6, 0), 2)
+sales = price / qty * move
+df = pd.DataFrame({
+    "upc": (1000000000 + upc_id * 7919 + (cat == "Oatmeal") * 13).astype(str),
+    "sale": pd.Series(promo).map({"No code": "", "Bonus buy": "B", "Coupon": "C", "Price reduction": "S"}),
+    "store": rng.integers(2, 140, n), "week": rng.integers(1, 400, n),
+    "move": move, "qty": qty, "price": price, "profit": profit_pct, "ok": 1,
+    "size": rng.choice(["16 OZ", "1 RL", "42 OZ", ""], n),
+    "product": np.char.add(np.where(cat == "Oatmeal", "OATS BRAND ", "TOWEL BRAND "), upc_id.astype(str)),
+    "category": cat, "promotion": promo,
+    "unit_price": price / qty, "sales": sales, "gross_profit": sales * profit_pct / 100,
+})
+df.to_csv(sys.argv[1], index=False)

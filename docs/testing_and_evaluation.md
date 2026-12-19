@@ -2,78 +2,89 @@
 
 Workstream: Dashboard & evaluation (Rim)
 
-> **Status:** The tests below were run on a **synthetic test file** (`tests/make_test_data.py`) because the final cleaned dataset was not yet available. Re-run every test on `data/cleaned_data.csv` and replace the figures in the "Result" columns before submitting.
+> **Status:** The tests below were run on **synthetic data in the same format as `data/cleaned_data.csv`** (`tests/make_test_data.py`, 1.9 million rows, the size of the real file). Before submitting, run `python preprocessing/prepare_dominicks.py` on the real Dominick's files, repeat every test, and replace the "Result" figures with real ones.
 
 ## 1. Dashboard structure
 
+Data: Dominick's Finer Foods scanner data for oatmeal and paper towels (Kilts Center for Marketing, Chicago Booth). One record = one product (UPC) at one store in one reporting week. Sales and gross profit are estimates derived from the published prices and margin percentages.
+
 | Page | Business question | Visualizations |
 |---|---|---|
-| Overview | Which areas drive profit, and how is performance trending? | KPI cards; profit by category (bar); monthly sales and profit (bar + line, dual axis); sub-category treemap (size = sales, colour = margin) |
-| Products | Which products and sub-categories generate the most profit, and which make losses? | Top-N products (bar); bottom-N products (bar); profit by sub-category (diverging bar); loss summary |
-| Sales trends | How do sales and profit change over time? | Monthly line chart (by category or total); month × year seasonality heatmap |
-| Discounts | How are discounts associated with profitability? | Margin by discount band (bar); discount vs profit (scatter); correlation coefficient |
-| Regions & segments | How does performance differ across regions and customer segments? | Profit by region (bar); sales and profit by segment (grouped bar); region × category margin heatmap |
-| Data | What records sit behind the charts? | Filtered table with CSV download |
+| Overview | Which category drives profit, and how is performance trending? | KPI cards; gross profit and margin by category (bar); weekly sales and gross profit (bar + line, dual axis); category × promotion sunburst (size = sales, colour = margin) |
+| Products | Which products generate the most profit, and which make losses? | Top-N products (bar); bottom-N products (bar, losses in red); product sales vs margin (bubble scatter); loss summary |
+| Weekly trends | How do sales and gross profit change over time? | Weekly line chart by category with a rolling-average control; table of category-weeks that made a gross loss |
+| Promotions | How are promotions associated with profitability? | Gross margin by promotion code and category (grouped bar); share of sales by promotion code (stacked bar) |
+| Stores | How does performance differ across stores? | Store sales vs margin (scatter); top and bottom 10 stores by margin (bar); store × category margin heatmap |
+| Data | What records sit behind the charts? | Filtered record table; weekly summary CSV download |
+
+**How the brief's questions map to this dataset**
+- *Discounts:* the files do not record discount depth, so the dashboard uses the source **promotion code** (bonus buy, coupon, price reduction, no code). This is explained on the Promotions page.
+- *Regions / customer segments:* the files have neither, so the dashboard compares **stores** (identified by ID only). The brief says "where available", so this is allowed.
+- *Time:* the data uses Dominick's reporting week numbers (1–399), not calendar dates.
 
 **Requirement check**
-- At least 5 visualizations: met (13 charts in total)
-- At least 2 interactive filters: met (date range, category, region, customer segment, discount range, plus a page-level Top-N slider and measure toggle)
+- At least 5 visualizations: met (12 charts plus 5 KPI cards)
+- At least 2 interactive filters: met (week range, category, promotion code, store, plus page-level controls: Top-N, minimum records, measure toggle, rolling average)
 - Clear navigation: met (sidebar page menu)
-- Titles, axis labels and legends: present on every chart
-- KPI cards: total sales, total profit, profit margin, orders, average discount
+- Titles, axis labels, units and legends: present on every chart
+- Consistent colour: blue = gross profit, red = loss, grey = sales, orange/teal = oatmeal/paper towels
 
 ## 2. Functional tests
 
-| # | Test | Expected | Result (synthetic data) |
+| # | Test | Expected | Result (synthetic data, 1.9M rows) |
 |---|---|---|---|
-| T1 | Every page loads | No errors | Pass: all 6 pages load without errors |
-| T2 | KPI totals match an independent pandas calculation | Sales, profit and margin equal | Pass: $1,210,280 / $9,445 / 0.8% on both |
-| T3 | Category filter = Furniture | KPIs recalculate for Furniture only | Pass: $415,690 / $6,473, matches pandas; record count updates (1,692 of 5,000) |
-| T4 | All categories deselected | Friendly warning, no crash | Pass: "No records match the current filters…" |
-| T5 | Reset filters button | All filters return to defaults | Pass: KPIs return to the full totals |
-| T6 | Date range: only the start date picked | App keeps the full range until the end date is picked | Pass |
-| T7 | Missing cleaned_data.csv | Sidebar uploader shown | Pass |
-| T8 | Missing required column | Clear error naming the column | Pass |
-| T9 | Discount stored as 0–100 instead of 0–1 | Automatically scaled | Pass |
-| T10 | Download filtered data | CSV contains only filtered rows | To check manually |
+| T1 | Every page loads | No errors | Pass: all 6 pages |
+| T2 | Speed | Usable on the full-size file | Pass: first load 3.5 s (cached afterwards); page switches 0.3–0.6 s |
+| T3 | KPI totals match an independent pandas calculation | Equal | Pass |
+| T4 | Combined filters (Oatmeal + Price reduction + weeks 91–399 + stores 5 and 10) | KPIs recalculate correctly | Pass: $23,407 sales / $3,250 gross profit / 13.89% margin, identical to pandas |
+| T5 | All pages under combined filters | No errors | Pass |
+| T6 | All categories deselected | Friendly warning, no crash | Pass |
+| T7 | Reset filters button | All filters return to defaults | Pass |
+| T8 | Missing cleaned_data.csv | Instructions + upload option | Pass |
+| T9 | Missing required column | Clear error naming the column | Pass |
+| T10 | Minimum-records slider set too high on Products | Warning instead of empty charts | Pass |
+| T11 | Cleaned CSV regenerated while the app is running | App reloads the new file, not stale cached data | Pass (fixed during testing: cache now keyed on file modification time) |
+| T12 | Download weekly summary | CSV matches the filtered data | To check manually |
 
 ## 3. Usability checks (to do manually with the real data)
 
 - [ ] Each chart can be read without explanation: title, units and legend are clear
-- [ ] Loss values stand out (red) against profit values (blue) on every profit chart
-- [ ] Hover tooltips show sales, profit and margin with correct formatting
-- [ ] Long product names are readable (shortened to 45 characters; full name shown on hover)
-- [ ] The dashboard works at laptop width (1366 px) and on a projector
-- [ ] Ask one person outside the team to answer the 5 business questions using only the dashboard, and record how long each one takes
+- [ ] Losses stand out in red on the product, week and store views
+- [ ] Hover tooltips show sales, gross profit, margin and record counts
+- [ ] Product labels (description, size, UPC) are readable
+- [ ] The dashboard works at laptop width (1366 px)
+- [ ] Ask one person outside the team to answer the business questions using only the dashboard, and record how long each one takes
 
 ## 4. Evaluation of effectiveness
 
 **Strengths**
-- Each page matches one business question from the brief, so users can go straight to the answer they need.
-- One colour rule applies to every chart: blue = profit, red = loss, grey = sales. Loss-making areas stand out at a glance.
-- The sidebar filters apply to every page, so a single selection (for example, one region) updates the whole analysis.
-- The KPI cards give a summary first, and the charts then explain the numbers behind it.
-- Margin is shown next to absolute profit, so high-sales but low-margin areas are not hidden.
+- Each page answers one business question, so users go straight to what they need.
+- The sidebar filters apply to every page, so one selection (for example, one store or one promotion type) updates the whole analysis.
+- Margin is shown alongside absolute profit, so a high-sales, low-margin product or store is not hidden.
+- The minimum-records control stops products with only a handful of observations from dominating the rankings (an issue raised in the EDA).
+- The loss-week table points managers to the weeks where sales and profit diverge.
+- The dashboard states its limitations (estimated values, promotion codes without discount depth, store IDs only) instead of over-claiming.
 
 **Limitations**
-- The discount analysis shows association only. Higher discounts are linked to lower profit, but that does not prove the discounts caused it.
-- On large datasets the scatter plot draws a random sample of 3,000 records for readability.
-- The dual-axis chart on the Overview page needs care when reading, because sales and profit use different scales.
-- The dashboard runs locally with `streamlit run`. Sharing it with managers would need a deployment, for example Streamlit Community Cloud.
+- Sales and gross profit are estimates from published prices and margin percentages, and their precision is limited.
+- Only two product categories are covered, not the whole chain.
+- Promotion comparisons show association only: margins also depend on which products, stores and weeks were promoted, and a blank code can still include a promotion.
+- Reporting weeks are not converted to calendar dates, so seasonality is harder to read.
+- The full cleaned file (about 1.9M rows) takes a few seconds to load the first time. Deploying it online would need the file hosted with the app.
 
-**Possible improvements:** profit forecasting, drill-down from category to product, comparison with the previous period on the KPI cards, and saved filter views.
+**Possible improvements:** convert week numbers to calendar dates using the source manual's week table; store clustering; comparison with the previous period on the KPI cards; drill-down from category to product to store.
 
 ## 5. Technology justification
 
 | Choice | Reason |
 |---|---|
-| **Streamlit** | Builds an interactive web dashboard in pure Python with no HTML or JavaScript. Filters and pages need very little code, and `st.cache_data` keeps it fast. It uses the same language as the team's preprocessing and EDA notebooks. |
-| **Plotly** | Interactive charts (hover, zoom, legend toggling) out of the box, which suits a manager exploring the data. The same chart code can be reused from Shifa's EDA notebook. |
-| **Pandas** | Filtering and group-by aggregations for KPIs and charts. It is the same library used to clean the data, so data types and columns stay consistent. |
-| **GitHub** | One shared repository for all three workstreams, with version history of each member's contributions. |
+| **Streamlit** | Builds an interactive web dashboard in pure Python, the same language as the team's preprocessing and EDA. Filters, pages and KPI cards need very little code, and `st.cache_data` loads the 1.9M-row file once and keeps page switches under a second. |
+| **Plotly** | Interactive charts (hover, zoom, legend toggling) out of the box, which suits a manager exploring the data. |
+| **Pandas** | Filtering and group-by aggregations for every KPI and chart. It is the library already used to clean the data, so types and columns stay consistent. |
+| **GitHub** | One shared repository for all three workstreams, with version history of each member's contribution. |
 
-Alternatives considered: Power BI and Tableau are strong drag-and-drop BI tools. However, they are separate from the team's Python workflow, harder to version-control, and offer less control over calculations. Dash offers more layout control than Streamlit but needs much more code for the same result.
+Alternatives considered: Power BI and Tableau are strong drag-and-drop BI tools, but they sit outside the team's Python workflow, are harder to version-control, and give less control over how the estimated measures are calculated. Dash offers more layout control but needs much more code for the same result.
 
 ## 6. Screenshots
 
-Add to `screenshots/` after loading the final dataset: one screenshot per page, plus one showing a filter applied (e.g. a single region) to demonstrate interactivity.
+Add to `screenshots/` after running on the real data: one per page, plus one with filters applied (e.g. a single store and "Price reduction") to show interactivity.
