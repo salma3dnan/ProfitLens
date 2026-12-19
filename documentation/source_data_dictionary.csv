@@ -1,0 +1,19 @@
+table,variable,meaning,observed_type,measurement_level,unit,use
+Movement,STORE,Store identifier,int64,Nominal,none,store_id
+Movement,UPC,Universal product code,int64,Nominal,none,product_id and join
+Movement,WEEK,"Sequential week number, converted using official calendar",int64,Interval,week,week_id and week_start
+Movement,MOVE,Individual units sold,int64,Ratio,units,units_sold
+Movement,QTY,Number of units in price bundle,int64,Ratio,units,bundle_qty
+Movement,PRICE,Price of bundle,float64,Ratio,USD,bundle_price_usd
+Movement,SALE,Promotion code; blank means not recorded,string,Nominal,none,promotion_type
+Movement,PROFIT,Estimated gross margin percentage,float64,Ratio (percentage),%,gross_margin_pct
+Movement,OK,"Publisher validity flag; 1 valid, 0 suspect",int64,Nominal,none,cleaning filter
+Movement,PRICE_HEX,Full-precision representation of PRICE,str,Encoded value (numeric underlying),hex,Not used; documented CSV PRICE used
+Movement,PROFIT_HEX,Full-precision representation of PROFIT,str,Encoded value (numeric underlying),hex,Not used; documented CSV PROFIT used
+Product,COM_CODE,Publisher commodity code,int64,Nominal,none,Not used
+Product,UPC,Universal product code,int64,Nominal,none,Join key
+Product,DESCRIP,Product description,str,Nominal,none,product_name
+Product,SIZE,Product size label as stored,str,Nominal,none,"Joined for inspection, omitted from output"
+Product,CASE,Number of items in manufacturer case,int64,Ratio,units per case,Not used
+Product,NITEM,Publisher item code,int64,Nominal,none,Not used
+Paper towel product only,WSTART,Source-specific field; precise semantics not established in reviewed codebook section,float64,Not assessed; not used,not established,"131 null; excluded from output, do not infer meaning"
